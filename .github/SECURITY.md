@@ -1,37 +1,24 @@
-![alt XOOPS CMS](https://xoops.org/images/logoXoops4GithubRepository.png)
-# XOOPS Security Policy
+![XOOPS CMS](https://xoops.org/images/logoXoops4GithubRepository.png)
 
-XOOPS takes the security of our software products and services seriously, which includes all source code repositories managed through our GitHub organizations.
-This documentation provides guidelines and standard procedures regarding maintaining security with our software.
+# XOOPS Module DevOps Security Policy
 
-## Supported Versions
+## Supported versions
 
-By default, only the latest version built from branch `master` (or `main`) is supported with security updates.
+We review reports against the latest revision of the module development tools on `master`. If you copied a workflow or configuration into another repository, include the revision you copied and describe any local changes.
 
-## Reporting a Vulnerability
+For issues in XOOPS Core, follow the [Core security policy](https://github.com/XOOPS/XoopsCore27/security/policy).
 
-**Please do not report security vulnerabilities through public GitHub issues.**
+## Reporting a vulnerability
 
-Instead, please report (suspected) security vulnerabilities to
-**[security@xoops.org](mailto:security@xoops.org)**. You will receive a response from
-us within 48 hours. If the issue is confirmed, we will release a patch as soon
-as possible depending on complexity, and you'll receive a credit in our changelog.
+**Do not disclose suspected vulnerabilities in public issues, pull requests or discussions.**
 
-Please use a descriptive subject line for your report email. After the initial
-reply to your report, the security team will endeavor to keep you informed of
-the progress being made towards a fix and announcement.
+[Report a vulnerability privately through GitHub Security Advisories](https://github.com/XoopsModules27x/module-devops/security/advisories/new). Use a descriptive title and include the following details when available.
 
-In addition, please include the following information along with your report:
+- The affected workflow, configuration or tool, its revision and the relevant runner or PHP version.
+- The relevant repository paths and the settings needed to reproduce the issue.
+- Steps to reproduce the issue in a disposable test repository, the expected result and the actual result.
+- The potential impact and any workaround you have found.
 
-* Your name and affiliation (if any).
-* A description of the technical details of the vulnerabilities. It is very
-  important to let us know how we can reproduce your findings.
-* Type of issue (e.g. buffer overflow, SQL injection, cross-site scripting, etc.)
-* Full paths of source file(s) related to the manifestation of the issue
-* The location of the affected source code (tag/branch/commit or direct URL)
-* Any special configuration required to reproduce the issue
-* Step-by-step instructions to reproduce the issue
-* Proof-of-concept or exploit code (if possible)
-* Impact of the issue, including how an attacker might exploit the issue
+Remove tokens, credentials and private data from configuration excerpts and workflow logs. Use placeholders for sensitive values.
 
-This information will help us triage your report more quickly.
+We will follow up in the private report to discuss findings, coordinate a fix and agree on disclosure and reporter credit.
