@@ -13,6 +13,8 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ### Added
 
+- `release-tar-gz.yml`: one hourly job in this repository adds a `tar.gz` to the module releases
+  of the whole organization that have only a ZIP. Not to be copied into modules.
 - `stubs/xoops.stub`: the XOOPS 2.7.3 error-screen ownership API —
   `xoops_recordErrorScreenOwner()`, `xoops_getRecordedErrorScreenOwner()` and
   `xoops_releaseErrorScreenOwner()`. Every error-screen provider calls these from its
