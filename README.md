@@ -21,6 +21,7 @@ maintainers for the matching variant.)
 | File / dir | Purpose |
 |---|---|
 | `.github/workflows/ci.yml` | **Self-contained** quality gate — runs `composer qa` (CS-Fixer, PHPStan, Rector, PHPUnit) on PHP 8.2/8.3/8.4 on every push/PR (see [CI](#continuous-integration)). Swappable for a shared org-wide reusable workflow. |
+| `.github/workflows/release-tar-gz.yml`, `.github/scripts/add-tar-gz.php` | **Stays here, do not copy it into a module.** Adds a `tar.gz` to the releases of all XoopsModules repositories (see [Release archives](#release-archives)). |
 | `.github/workflows/dependabot-auto-merge.yml` | Auto-merges Dependabot patch/minor PRs once CI is green. |
 | `.github/workflows/release.yml` | On a version tag, builds a **clean** ZIP (via `git archive`, honoring `export-ignore`) and attaches it to the GitHub Release. |
 | `.github/workflows/sonar.yml`, `sonar-project.properties` *(optional)* | **Opt-in** SonarCloud security/SAST + quality dashboard — inert until a `SONAR_TOKEN` secret is set (see [Security analysis](#security-analysis-optional--sonarcloud)). |
@@ -171,6 +172,24 @@ Tag a release (e.g. `git tag 1.0.0 && git push --tags`). `release.yml` runs
 `git archive`, which respects the `export-ignore` entries in `.gitattributes`, so
 the published ZIP contains only what a site administrator should install — no
 `.github/`, `tests/`, `phpstan*`, `rector.php`, etc.
+
+### The tar.gz of every release
+
+Administrators can download each module as a ZIP or as a `tar.gz`, with the same files in both.
+You upload or build only the ZIP. `release-tar-gz.yml` runs once an hour in this repository,
+finds the releases that have a ZIP but no `tar.gz`, makes the `tar.gz` from the ZIP, compares both
+and adds it to the release. If the ZIP has a `.sha256` file, the `tar.gz` gets one too. The modules
+need no file and no setting for it.
+
+- To run it at once: *Actions → Release tar.gz → Run workflow*. "Try only" is ticked at first;
+  clear it to upload.
+- It never replaces a file. After replacing a ZIP, delete the `tar.gz` of that release, and the
+  next run makes a new one.
+- It covers all releases since 2026-12-28 and, of the older ones, the latest release of a module.
+- It uses the secret `XOOPS_MODULES_TARGZ`. When that token expires, the runs fail until a new one
+  is saved.
+- GitHub pauses scheduled workflows in a repository without any activity for 60 days. If that
+  happens, enable the workflow again on the *Actions* page.
 
 ## Requirements
 

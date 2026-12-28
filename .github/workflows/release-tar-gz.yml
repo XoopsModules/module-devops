@@ -1,0 +1,53 @@
+# A tar.gz for every module release of the organization.
+#
+# Runs only here, in XoopsModules/module-devops, and serves all repositories. Do NOT copy it
+# into a module: the modules need nothing for it.
+#
+# Every hour it looks for releases that have a ZIP but no tar.gz, makes the tar.gz from that ZIP,
+# compares both and adds it to the release. It never replaces a file. After replacing a ZIP by
+# hand, delete the tar.gz of that release and the next run makes a new one.
+#
+# Secret XOOPS_MODULES_TARGZ: a fine-grained token of the organization with "Contents: read and
+# write" for all repositories. When it expires, the runs fail and a new token must be saved.
+name: Release tar.gz
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: 'Only this repository (empty: all)'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Try only: make and compare, upload nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tar-gz
+
+jobs:
+  tar-gz:
+    if: github.repository == 'XoopsModules/module-devops'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Add the missing tar.gz files
+        env:
+          GH_TOKEN: ${{ secrets.XOOPS_MODULES_TARGZ }}
+          REPOSITORY: ${{ inputs.repository }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ -n "$REPOSITORY" ]; then args+=("--repo=$REPOSITORY"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          php .github/scripts/add-tar-gz.php "${args[@]}"
