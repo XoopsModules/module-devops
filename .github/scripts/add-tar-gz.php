@@ -30,8 +30,8 @@ const RELEASES_QUERY = <<<'GRAPHQL'
           nodes {
             name
             isArchived
-            releases(first: 20, orderBy: {field: CREATED_AT, direction: DESC}) {
-              nodes { tagName isDraft publishedAt releaseAssets(first: 50) { nodes { name } } }
+            releases(first: 30, orderBy: {field: CREATED_AT, direction: DESC}) {
+              nodes { tagName isDraft publishedAt releaseAssets(first: 100) { nodes { name } } }
             }
           }
         }
@@ -185,10 +185,21 @@ function entries(ZipArchive $zip): array
         if (preg_match('~^/|[\\\\:\x00-\x1F]|(^|/)\.\.?(/|$)|//~', $name) || isset($entries[$name])) {
             throw new UnexpectedValueException('unusable name in the ZIP: ' . json_encode($name));
         }
+        $zip->getExternalAttributesIndex($index, $system, $attributes);
+        if ($system === ZipArchive::OPSYS_UNIX && (($attributes >> 16) & 0170000) === 0120000) {
+            throw new UnexpectedValueException("the ZIP has a symbolic link: $name");
+        }
         $entries[$name] = ['index' => $index, 'time' => max(0, (int) $stat['mtime'])];
     }
     if ($entries === []) {
         throw new UnexpectedValueException('the ZIP is empty');
+    }
+    foreach (array_keys($entries) as $name) {
+        for ($parent = dirname((string) $name); $parent !== '.'; $parent = dirname($parent)) {
+            if (isset($entries[$parent])) {
+                throw new UnexpectedValueException("the ZIP has a file and a folder with the same name: $parent");
+            }
+        }
     }
 
     return $entries;
@@ -260,6 +271,18 @@ function workFolder(): string
     return $folder;
 }
 
+function removeFolder(string $folder): void
+{
+    $items = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($items as $item) {
+        $item->isDir() && !$item->isLink() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+    }
+    rmdir($folder);
+}
+
 /** Keeps a text from a release on one line, so that it cannot give a command to the workflow. */
 function oneLine(string $text): string
 {
@@ -267,24 +290,21 @@ function oneLine(string $text): string
 }
 
 /** @param array{tag: string, zip: string, assets: list<string>} $item */
-function addTarGz(string $repository, array $item, bool $dryRun): string
+function addTarGz(string $repository, array $item, bool $dryRun, string $folder): string
 {
-    $folder = workFolder();
-    $from   = ORGANIZATION . "/$repository";
-    $zip    = "$folder/release.zip";
+    $from = ORGANIZATION . "/$repository";
+    $zip  = "$folder/release.zip";
     run(['gh', 'release', 'download', '-R', $from, '-p', $item['zip'], '-O', $zip, '--', $item['tag']]);
 
     $tar = $folder . '/' . basename(tarName($item['zip']));
     writeTarGz($zip, $tar);
-    $files  = compare($zip, $tar, "$folder/unpacked");
-    $upload = [$tar];
+    $files = compare($zip, $tar, "$folder/unpacked");
     if (in_array($item['zip'] . '.sha256', $item['assets'], true)) {
         file_put_contents("$tar.sha256", hash_file('sha256', $tar) . '  ' . basename($tar) . "\n");
-        $upload[] = "$tar.sha256";
+        // First the checksum: if the second upload fails, the next run finds the tar.gz missing and does both again.
+        $dryRun || run(['gh', 'release', 'upload', '--clobber', '-R', $from, '--', $item['tag'], "$tar.sha256"]);
     }
-    if (!$dryRun) {
-        run(['gh', 'release', 'upload', '-R', $from, '--', $item['tag'], ...$upload]);
-    }
+    $dryRun || run(['gh', 'release', 'upload', '-R', $from, '--', $item['tag'], $tar]);
 
     return "$files files, " . round(filesize($tar) / 1024) . ' KB' . ($dryRun ? ', not uploaded (dry run)' : '');
 }
@@ -308,8 +328,9 @@ foreach (repositories() as $repository) {
     $known = true;
     foreach (missing($repository['releases']['nodes']) as $item) {
         $title = oneLine("{$repository['name']} {$item['tag']}: {$item['zip']}");
+        $folder = workFolder();
         try {
-            $result = addTarGz($repository['name'], $item, isset($options['dry-run']));
+            $result = addTarGz($repository['name'], $item, isset($options['dry-run']), $folder);
         } catch (UnexpectedValueException $exception) {
             // The ZIP itself cannot be converted. That stays so, it must not fail every run.
             $result = 'SKIPPED, ' . oneLine($exception->getMessage());
@@ -318,6 +339,8 @@ foreach (repositories() as $repository) {
             $failed = true;
             $result = 'FAILED, ' . oneLine($exception->getMessage());
             echo "::error::$title: $result\n";
+        } finally {
+            removeFolder($folder);
         }
         echo "$title: $result\n";
         $summary[] = "- $title: $result";

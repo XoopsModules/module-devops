@@ -186,6 +186,7 @@ need no file and no setting for it.
 - It never replaces a file. After replacing a ZIP, delete the `tar.gz` of that release, and the
   next run makes a new one.
 - It covers all releases since 2026-12-28 and, of the older ones, the latest release of a module.
+  Private and archived repositories are left out; GitHub does not allow changes to archived ones.
 - It uses the secret `XOOPS_MODULES_TARGZ`. When that token expires, the runs fail until a new one
   is saved.
 - GitHub pauses scheduled workflows in a repository without any activity for 60 days. If that
