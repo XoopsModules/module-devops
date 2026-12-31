@@ -7,6 +7,10 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+- Modules for PHP 8.4 and newer (`28x`, `40x`, and others that need it) use PHPUnit 13. The others stay on PHPUnit 11,
+  which runs on PHP 8.2, too.
+- Dependabot no longer proposes a new major version of PHPUnit in the modules. It comes from here.
+
 ## [1.3.0] - 2026-12-31
 
 - The easy way: drag a module onto `xoops-module.cmd` (or run `php bin/xoops-module.php`) to set up, check or fix it.

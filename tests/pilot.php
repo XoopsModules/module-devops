@@ -45,6 +45,8 @@ foreach (['master' => '40x', 'main' => '27x', '25x' => '25x', '27x' => '27x', '2
     applyPlan($root, $files);
     $composer = readJson($root . '/composer.json');
     checkPilot($composer['require']['psr/log'] === '^3' && isset($composer['scripts']['local']), 'Composer merge');
+    $newer = str_contains($files['.github/workflows/ci.yml'], '["8.4"');
+    checkPilot($composer['require-dev']['phpunit/phpunit'] === ($newer ? '^13.5' : '^11.5'), 'Wrong PHPUnit for ' . $branch);
     if ($branch === 'main') {
         checkPilot($composer['autoload']['psr-4']['XmfBlog\\'] === 'src/', 'Source mapping');
         checkPilot($composer['require']['php'] === '>=8.4', 'Declared PHP floor');

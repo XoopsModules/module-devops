@@ -146,6 +146,10 @@ function composerDefaults(array $meta, array $profile): array
     if ($meta['profile'] === '25x') {
         unset($c['require-dev']['xoops/rector-xoops']);
     }
+    // PHPUnit 13 needs PHP 8.4. Modules for older versions stay on 11, which runs on 8.2, too.
+    if ($meta['phpVersion'] >= 80400) {
+        $c['require-dev']['phpunit/phpunit'] = '^13.5';
+    }
     $xmf = ['27x' => '^1.6', '28x' => '^1.8@beta', '40x' => '^2.0@alpha'][$meta['profile']] ?? null;
     if ($xmf !== null) {
         $c['require-dev']['xoops/xmf'] = $xmf;
