@@ -119,21 +119,33 @@ function needsComposer(string $root, int $phpVersion): void
     }
 }
 
+/** Also true when Composer stopped halfway the last time. */
+function needsTools(string $root, string $folder): bool
+{
+    return ! is_dir($root . '/vendor/' . $folder) || is_file($root . '/.build/tools-unfinished');
+}
+
 function installTools(string $root): void
 {
     say('Getting the tools. The first time takes a few minutes ...');
     // Update only the tools that come from here. The versions of your own libraries stay.
     $tools = [];
     foreach (array_keys(readJson($root . '/.xoops-devops.json')['composer']) as $key) {
-        if (str_starts_with((string) $key, '/require-dev/')) {
-            $tools[] = substr((string) $key, 13);
+        // Names of packages only: they go into a command.
+        if (preg_match('~^/require-dev/([a-z0-9][\w.-]*/[a-z0-9][\w.-]*)$~iD', (string) $key, $name) === 1) {
+            $tools[] = $name[1];
         }
     }
     $command = is_file($root . '/composer.lock') && $tools !== [] ? 'update ' . implode(' ', $tools) . ' --with-dependencies' : 'install';
+    if (! is_dir($root . '/.build')) {
+        mkdir($root . '/.build', 0777, true);
+    }
+    touch($root . '/.build/tools-unfinished');
     $done = tryCommand('composer ' . $command . ' --no-interaction --no-progress --quiet', $root, true);
     if ($done === null) {
         throw new RuntimeException('Composer could not get the tools, see above.');
     }
+    unlink($root . '/.build/tools-unfinished');
 }
 
 function checkModule(string $root): int
@@ -145,7 +157,7 @@ function checkModule(string $root): int
     }
     $manifest = readJson($root . '/.xoops-devops.json');
     needsComposer($root, (int) $manifest['phpVersion']);
-    if (! is_dir($root . '/vendor/phpstan')) {
+    if (needsTools($root, 'phpstan')) {
         installTools($root);
     }
 
@@ -157,7 +169,7 @@ function fixModule(string $root): int
     if (! is_file($root . '/.xoops-devops.json')) {
         return checkModule($root);
     }
-    if (! is_dir($root . '/vendor/friendsofphp')) {
+    if (needsTools($root, 'friendsofphp')) {
         needsComposer($root, (int) readJson($root . '/.xoops-devops.json')['phpVersion']);
         installTools($root);
     }
@@ -207,16 +219,23 @@ function setUpModule(string $root, bool $yes): int
         if (tryCommand('git status --porcelain', $root) !== '') {
             say('You have changes that are not committed. Commit them first if you want to undo this step easily.');
         }
+        $current = tryCommand('git branch --show-current', $root);
         if (! $yes && ! in_array(strtolower(ask('Go on? [Y/n]')), ['', 'y', 'yes'], true)) {
             say('Nothing was changed.');
 
             return 0;
         }
+        // You may have edited a file or changed the branch while the question was open.
+        if (tryCommand('git branch --show-current', $root) !== $current || plan($root, $branch, $repository, null) !== [$profile, $warnings, $conflicts, $changes]) {
+            say('The module has changed in the meantime, so nothing was written. Please start again.');
+
+            return 1;
+        }
         applyPlan($root, $changes);
     }
     $manifest = readJson($root . '/.xoops-devops.json');
     needsComposer($root, (int) $manifest['phpVersion']);
-    if ($changes !== [] || ! is_dir($root . '/vendor/phpstan')) {
+    if ($changes !== [] || needsTools($root, 'phpstan')) {
         installTools($root);
     }
     rememberOldFindings($root);
@@ -232,15 +251,24 @@ function setUpModule(string $root, bool $yes): int
 function rememberOldFindings(string $root): void
 {
     $empty = textFile(BASE . '/phpstan-baseline.neon');
-    foreach (['phpstan-baseline.neon', 'phpstan-tests-baseline.neon'] as $file) {
+    $files = ['phpstan-baseline.neon', 'phpstan-tests-baseline.neon'];
+    foreach ($files as $file) {
         if (textFile($root . '/' . $file) !== $empty) {
             return;
         }
     }
     say('Looking for older mistakes in the code ...');
     // Written for a clean module, too: later mistakes must not end up on the list when somebody sets up again.
-    if (tryCommand('composer analyse:baseline', $root) === null || knownFindings($root) === 0) {
-        return; // the check that follows shows a problem
+    if (tryCommand('composer analyse:baseline', $root) === null) {
+        // Both lists or none, so that the next set-up tries again. The check that follows shows the problem.
+        foreach ($files as $file) {
+            file_put_contents($root . '/' . $file, $empty);
+        }
+
+        return;
+    }
+    if (knownFindings($root) === 0) {
+        return;
     }
     say(knownFindings($root) . ' older findings are now on a list (phpstan-baseline.neon). They do not stop you, only new ones do.');
 }

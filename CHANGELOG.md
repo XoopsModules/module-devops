@@ -16,6 +16,7 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - The checks always use our settings. An old `phpstan.neon` or `phpunit.xml` in the module no longer gets in the way.
 - On `master` or `main`, the set-up finds out by itself when the organization has a branch such as `25x` for this version.
 - The message about a missing migration file says what is wrong and which file an update looks for.
+- When the set-up stops halfway, the next one starts again cleanly: files, tools and lists of older findings.
 - New README and tutorial for module developers. The details moved to `docs/REFERENCE.md` and `docs/MAINTAINING.md`.
 
 - Removed dependabot-auto-merge.yml. GitHub blocks its trigger on public repositories by default, and it

@@ -423,14 +423,30 @@ function applyPlan(string $root, array $changes): void
     if (is_dir($backup)) {
         fwrite(STDERR, "Backups: $backup\n");
     }
-    foreach ($changes as $path => $body) {
-        $file = $root . '/' . $path;
-        if (! is_dir(dirname($file))) {
-            mkdir(dirname($file), 0755, true);
+    $written = [];
+
+    try {
+        foreach ($changes as $path => $body) {
+            $file = $root . '/' . $path;
+            if (! is_dir(dirname($file))) {
+                mkdir(dirname($file), 0755, true);
+            }
+            $written[] = $path;
+            if (file_put_contents($file, $body, LOCK_EX) !== strlen($body)) {
+                throw new RuntimeException("Write failed: $path");
+            }
         }
-        if (file_put_contents($file, $body, LOCK_EX) !== strlen($body)) {
-            throw new RuntimeException("Write failed: $path");
+    } catch (Throwable $e) {
+        // All files or none: half of them would look like your own changes the next time.
+        foreach ($written as $path) {
+            if (is_file($backup . '/' . $path)) {
+                copy($backup . '/' . $path, $root . '/' . $path);
+            } elseif (is_file($root . '/' . $path)) {
+                unlink($root . '/' . $path);
+            }
         }
+
+        throw $e;
     }
 }
 
