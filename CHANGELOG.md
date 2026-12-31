@@ -7,6 +7,8 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-31
+
 - The easy way: drag a module onto `xoops-module.cmd` (or run `php bin/xoops-module.php`) to set up, check or fix it.
 - Modules get `composer check`, with a summary in plain words, and `composer fix`.
 - PHPStan knows all of XOOPS now: `stubs/25x.stub`, `27x.stub`, `28x.stub` and `40x.stub` are generated from the real
