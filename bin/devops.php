@@ -197,8 +197,9 @@ function moduleLayout(string $root, array $mapping, string $name): array
         }
     }
     foreach (['src', 'class'] as $dir) {
-        foreach (glob("$root/$dir/*.php") ?: [] as $file) {
-            if (! is_link($file) && preg_match('~(?:^|<\?php)\s*namespace\s+([\w\\\\]+)\s*[;{]~m', textFile($file), $match)) {
+        $matches = glob("$root/$dir/*.php");
+        foreach ($matches === false ? [] : $matches as $file) {
+            if (! is_link($file) && 1 === preg_match('~(?:^|<\?php)\s*namespace\s+([\w\\\\]+)\s*[;{]~m', textFile($file), $match)) {
                 return [$dir, $match[1]];
             }
         }
@@ -227,7 +228,7 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     $minimums = moduleMinimums($version);
     $id = $profileId ?? $overrides[$repo . ':' . $branch] ?? $branches[$branch] ?? null;
     if ($id === 'auto') {
-        if (! preg_match('/^(\d+)\.(\d+)\b/', $minimums['xoops'] ?? '', $parts)) {
+        if (1 !== preg_match('/^(\d+)\.(\d+)\b/', $minimums['xoops'] ?? '', $parts)) {
             throw new RuntimeException('Cannot determine min_xoops. Specify --profile explicitly.');
         }
         $id = $parts[1] . $parts[2] . 'x';
@@ -272,8 +273,9 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
         'branch' => $branch, 'source' => $source, 'phpVersion' => (int) $major * 10000 + (int) $minor * 100 + (int) $patch]);
     $warnings = moduleRequirementErrors($minimums, $profile['xoops'], $profile['php']);
     $files = generatedFiles($meta, $profile);
-    foreach (glob($root . '/tests/*Test.php') ?: [] as $test) {
-        if (preg_match('/^[\w.-]+$/D', basename($test))) {
+    $matches = glob($root . '/tests/*Test.php');
+    foreach ($matches === false ? [] : $matches as $test) {
+        if (1 === preg_match('/^[\w.-]+$/D', basename($test))) {
             $files['phpunit.xml.dist'] = str_replace('<directory>tests/Unit</directory>', '<directory>tests/Unit</directory>' . "\n            <file>tests/" . basename($test) . '</file>', $files['phpunit.xml.dist']);
         }
     }
