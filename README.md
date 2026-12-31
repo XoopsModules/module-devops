@@ -57,7 +57,7 @@ On Windows, you can also drag the folder onto `xoops-module.cmd` and press **2**
 
 ## Questions
 
-**Does it change my code?** No. Setting up adds settings for the checks and changes `composer.json`, `.gitignore` and `.gitattributes`. Only `composer fix` touches your code: spaces, line breaks and the like.
+**Does it change my code?** No. Setting up adds settings for the checks and changes `composer.json`, `.gitignore` and `.gitattributes`. It takes out old files such as `.codeclimate.yml`, and tells you before. Only `composer fix` touches your code: spaces, line breaks and the like.
 
 **My module is old and has hundreds of findings.** That is normal. They go on a list once and do not stop you. Only new mistakes do. Take care of the old ones when you have time.
 

@@ -196,14 +196,17 @@ function setUpModule(string $root, bool $yes): int
     [$profile, $warnings, $conflicts, $changes] = plan($root, $branch, $repository, null);
     $matrix = readJson(BASE . '/profiles/' . $profile . '/profile.json')['matrix'];
     $floor = implode('.', array_slice(explode('.', $minimums['php']), 0, 2));
-    $versions = array_filter($matrix, static fn (string $version): bool => version_compare($version, $floor, '>='));
+    $versions = array_filter($matrix, static fn(string $version): bool => version_compare($version, $floor, '>='));
     say("\nModule:  $repository, branch $branch");
     say('Needs:   XOOPS ' . $minimums['xoops'] . ', PHP ' . $minimums['php']);
     say('Checked: PHP ' . implode(', ', $versions) . "\n");
     foreach ($warnings as $warning) {
-        say(str_starts_with($warning, 'Preserved composer.json ')
-            ? 'Kept your own setting in composer.json: ' . substr($warning, 24)
-            : 'Please check: ' . $warning);
+        say(match (true) {
+            str_starts_with($warning, 'Preserved composer.json ') => 'Kept your own setting in composer.json: ' . substr($warning, 24),
+            str_starts_with($warning, 'Removed ') => 'Goes away: ' . substr($warning, 8),
+            str_starts_with($warning, 'Added ') => 'New: ' . substr($warning, 6),
+            default => 'Please check: ' . $warning,
+        });
     }
     if ($conflicts !== []) {
         say("You have your own version of these files, so nothing was changed:\n  " . implode("\n  ", $conflicts));
@@ -214,8 +217,9 @@ function setUpModule(string $root, bool $yes): int
     if ($changes === []) {
         say('The files are up to date.');
     } else {
-        $new = array_filter(array_keys($changes), static fn (string $file): bool => ! is_file($root . '/' . $file));
-        say(count($new) . ' new files, ' . (count($changes) - count($new)) . ' changed: only settings for the checks. The code of your module stays as it is.');
+        $new = count(array_filter(array_keys($changes), static fn(string $file): bool => ! is_file($root . '/' . $file)));
+        $gone = count(array_filter($changes, is_null(...)));
+        say("$new new files, " . (count($changes) - $new - $gone) . ' changed' . ($gone > 0 ? ", $gone removed" : '') . ': only settings and standard files. The code of your module stays as it is.');
         if (tryCommand('git status --porcelain', $root) !== '') {
             say('You have changes that are not committed. Commit them first if you want to undo this step easily.');
         }

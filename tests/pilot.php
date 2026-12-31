@@ -33,6 +33,7 @@ foreach (['master' => '40x', 'main' => '27x', '25x' => '25x', '27x' => '27x', '2
     file_put_contents($root . '/composer.json', '{"require":{"psr/log":"^3"},"scripts":{"local":"php hello.php"}}');
     file_put_contents($root . '/phpstan-baseline.neon', '# user rules');
     [$profileId, $warnings, $conflicts, $files] = plan($root, $branch, 'demo', null);
+    $files = array_filter($files, is_string(...));
     checkPilot($profileId === $id && $warnings === [] && $conflicts === [], 'Incorrect profile: ' . $branch);
     checkPilot(! is_file($root . '/.xoops-devops.json'), 'Preview wrote to module');
     checkPilot(! isset($files['README.md']) && ! isset($files['phpstan-baseline.neon']), 'Protected files');
@@ -100,3 +101,41 @@ try {
 }
 checkPilot($failed && textFile($root . '/old.txt') === 'old' && ! is_file($root . '/new.txt'), 'Failed write left mixed files');
 echo "failed write OK\n";
+
+// Old standard files give way to the common ones, own rules stay.
+$root = str_replace('\\', '/', sys_get_temp_dir()) . '/xoops-fixture-' . bin2hex(random_bytes(8));
+mkdir($root . '/assets/01', 0700, true);
+mkdir($root . '/00', 0700);
+$write = static function (array $files) use ($root): void {
+    foreach ($files as $file => $text) {
+        file_put_contents($root . '/' . $file, $text);
+    }
+};
+$write([
+    'xoops_version.php' => "<?php\n\$modversion['version'] = '1.0.0';\n\$modversion['min_xoops'] = '2.7.0';\n\$modversion['min_php'] = '8.2';\n\$modversion['license'] = 'GNU GPL 2.0 or later';\n",
+    '.gitignore' => "# no backup files, editor temp\r\n*~\r\n.idea/\r\n",
+    '.gitattributes' => "# Auto detect text files and perform LF normalization\n* text=auto\n*.pdf\t diff=astextplain\n/mine export-ignore\n",
+    '.codeclimate.yml' => 'x', 'phpstan.neon' => "includes:\n    - ../../phpstan.neon\n",
+    'README.md' => "# Demo\n[![Badge](https://codeclimate.com/github/x/badges/gpa.svg)](https://codeclimate.com/github/x)\n[![Own](https://example.org/a.svg)](https://example.org)\nText\n",
+    '00/secret.txt' => 'x', 'assets/01/picture.txt' => 'x',
+]);
+runCommand(['git', 'init', '-q'], $root);
+runCommand(['git', 'add', '-f', '.'], $root);
+[, $warnings, $conflicts, $changes] = plan($root, '27x', 'demo', null);
+checkPilot($conflicts === [], 'Old files are no conflict');
+applyPlan($root, $changes);
+checkPilot(str_starts_with(textFile($root . '/.gitignore'), "# BEGIN xoops-devops\n") && str_contains(textFile($root . '/.gitignore'), "\n00/\n01/\n02/\n") && ! str_contains(textFile($root . '/.gitignore'), 'editor temp'), 'Old ignore rules');
+checkPilot(str_contains(textFile($root . '/.gitattributes'), "/mine export-ignore\n") && str_contains(textFile($root . '/.gitattributes'), 'BEGIN xoops-devops'), 'Own rule lost');
+checkPilot(! is_file($root . '/.codeclimate.yml') && ! is_file($root . '/phpstan.neon'), 'Old file stayed');
+checkPilot(textFile($root . '/README.md') === "# Demo\n[![Own](https://example.org/a.svg)](https://example.org)\nText\n", 'Badge in README');
+checkPilot(str_contains(textFile($root . '/LICENSE'), 'GNU GENERAL PUBLIC LICENSE'), 'LICENSE missing');
+checkPilot(str_contains(implode("\n", $warnings), 'for example 00/secret.txt'), 'Private folder not named');
+checkPilot(privateFiles($root) === ['00/secret.txt'], 'Folder 01 of the module taken for a private one');
+[, $warnings, $conflicts, $changes] = plan($root, '27x', 'demo', null);
+checkPilot($conflicts === [] && $changes === [] && count($warnings) === 1, 'Second run of the clean-up');
+runCommand(['git', 'add', '-f', '.'], $root);
+runCommand(['git', '-c', 'user.name=x', '-c', 'user.email=x@example.org', 'commit', '-qm', 'x'], $root);
+runCommand(['git', 'archive', '--format=zip', '-o', $root . '/x.zip', 'HEAD'], $root);
+$zip = textFile($root . '/x.zip');
+checkPilot(str_contains($zip, 'assets/01/picture.txt') && ! str_contains($zip, '00/secret.txt'), 'Folders in the ZIP');
+echo "standard files OK\n";

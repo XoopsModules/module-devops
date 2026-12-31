@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 const BASE = __DIR__ . '/..';
 require_once BASE . '/common/requirements.php';
-const RELEASE = '1.3.0';
+const RELEASE = '1.4.0';
 
 /**
  * @return array<mixed>
@@ -238,7 +238,7 @@ function usedLibraries(string $root): array
     $found = [];
     $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
         new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
-        static fn (SplFileInfo $file): bool => ! $file->isLink() && ! in_array($file->getFilename(), ['.git', '.build', 'vendor', 'node_modules', 'stubs'], true)
+        static fn(SplFileInfo $file): bool => ! $file->isLink() && ! in_array($file->getFilename(), ['.git', '.build', 'vendor', 'node_modules', 'stubs'], true)
     ));
     foreach ($files as $file) {
         if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
@@ -257,7 +257,7 @@ function usedLibraries(string $root): array
 }
 
 /**
- * @return array{string,list<string>,list<string>,array<string,string>}
+ * @return array{string,list<string>,list<string>,array<string,?string>} a file without a text goes away
  */
 function plan(string $root, string $branch, string $repo, ?string $profileId): array
 {
@@ -310,7 +310,7 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     }
     if (isset($minimums['php']) && version_compare($minimums['php'], $profile['php'], '>')) {
         $floor = implode('.', array_slice(explode('.', $minimums['php']), 0, 2));
-        $profile['matrix'] = array_values(array_filter($profile['matrix'], static fn (string $v): bool => version_compare($v, $floor, '>=')));
+        $profile['matrix'] = array_values(array_filter($profile['matrix'], static fn(string $v): bool => version_compare($v, $floor, '>=')));
         if ($profile['matrix'] === []) {
             throw new RuntimeException('No supported PHP runtime meets min_php');
         }
@@ -325,7 +325,7 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     // The pages in the main folder include header.php, too.
     $pages = glob($root . '/*.php');
     $pages = array_diff(array_map(basename(...), $pages === false ? [] : $pages), ['xoops_version.php', 'phpstan-bootstrap.php', 'rector.php']);
-    $files['phpstan.neon.dist'] = str_replace("              - include/*\n", "              - include/*\n" . implode('', array_map(static fn (string $page): string => "              - $page\n", $pages)), $files['phpstan.neon.dist']);
+    $files['phpstan.neon.dist'] = str_replace("              - include/*\n", "              - include/*\n" . implode('', array_map(static fn(string $page): string => "              - $page\n", $pages)), $files['phpstan.neon.dist']);
     $matches = glob($root . '/tests/*Test.php');
     foreach ($matches === false ? [] : $matches as $test) {
         if (1 === preg_match('/^[\w.-]+$/D', basename($test))) {
@@ -375,7 +375,13 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
         }
         $block = $begin . rtrim(textFile(BASE . ($file === '.gitattributes' ? '/common/module.gitattributes' : '/.gitignore'))) . "\n" . $end;
         $meta['files'][$file] = hash('sha256', $block);
-        $new = substr_replace($old, ($first > 0 && $old[$first - 1] !== "\n" ? "\n" : '') . $block, $first, $length);
+        $around = substr($old, 0, $first) . substr($old, $first + $length);
+        if (trim($around) !== '' && hasOnlyOldLines($around, $file, $block)) {
+            $new = $block;
+            $warnings[] = "Removed old standard lines from $file, the common ones take their place";
+        } else {
+            $new = substr_replace($old, ($first > 0 && $old[$first - 1] !== "\n" ? "\n" : '') . $block, $first, $length);
+        }
         if ($old !== $new) {
             $changes[$file] = $new;
         }
@@ -389,6 +395,14 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
             $changes[$path] = $body;
         }
         $meta['files'][$path] = hash('sha256', $body);
+    }
+    foreach (cleanUp($root, $version) as $path => [$body, $reason]) {
+        $changes[$path] = $body;
+        $warnings[] = $reason;
+    }
+    $private = privateFiles($root);
+    if ($private !== []) {
+        $warnings[] = 'Git contains files of private folders (00, 01 or 02), for example ' . $private[0] . '. To take them out and keep them on your disk: git rm -r --cached and the name of the folder';
     }
     $json = encodeJson($meta);
     if (! is_file($manifest) || textFile($manifest) !== $json) {
@@ -405,8 +419,61 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     return [$id, $warnings, $conflicts, $changes];
 }
 
+/** Rules that came with old templates and that nobody wrote for this module. */
+function hasOnlyOldLines(string $text, string $file, string $block): bool
+{
+    $lines = static fn(string $text): array => array_filter(array_map(
+        static fn(string $line): string => (string) preg_replace('/\s+/', ' ', trim($line)),
+        explode("\n", $text)
+    ), static fn(string $line): bool => $line !== '');
+
+    return array_diff($lines($text), $lines(textFile(BASE . '/config/old-lines' . $file . '.txt')), $lines($block)) === [];
+}
+
 /**
- * @param array<string,string> $changes
+ * Files that every module has, and files that none needs any more.
+ *
+ * @return array<string,array{?string,string}> path, new text (null: remove the file) and what to tell
+ */
+function cleanUp(string $root, string $version): array
+{
+    $files = [];
+    if (is_file($root . '/.codeclimate.yml')) {
+        $files['.codeclimate.yml'] = [null, 'Removed .codeclimate.yml, XOOPS does not use Code Climate any more'];
+    }
+    // Only when it does nothing but read a file that is not there on GitHub
+    $own = is_file($root . '/phpstan.neon') ? trim((string) preg_replace('/^\s*#.*$/m', '', textFile($root . '/phpstan.neon'))) : '';
+    if (preg_match('~^includes:\s+-\s*[\'"]?(?:\.\./)+phpstan\.neon(?:\.dist)?[\'"]?$~D', $own) === 1) {
+        $files['phpstan.neon'] = [null, 'Removed phpstan.neon, it only pointed to a file outside of the module'];
+    }
+    $readme = is_file($root . '/README.md') ? textFile($root . '/README.md') : '';
+    $new = (string) preg_replace('~\[!\[[^\]]*\]\([^)]*codeclimate\.com[^)]*\)\]\([^)]*\)[ \t]*\n?~i', '', $readme);
+    if ($new !== '' && $new !== $readme) {
+        $files['README.md'] = [$new, 'Removed the badge of Code Climate from README.md'];
+    }
+    $names = scandir($root);
+    if (preg_grep('/^(?:licen[sc]e|copying)(?:\.|$)/i', $names === false ? [] : $names) === []
+        && preg_match('~[\'"]license[\'"]\s*(?:\]\s*=|=>)\s*[\'"]([^\'"]*)~i', $version, $license) === 1
+        && preg_match('~(?<![al])GPL|GNU General Public~i', $license[1]) === 1 && ! str_contains($license[1], '3')) {
+        $files['LICENSE'] = [textFile(BASE . '/LICENSE'), 'Added LICENSE, the text of the GPL 2 that xoops_version.php names'];
+    }
+
+    return $files;
+}
+
+/** @return list<string> files that Git tracks although they are in a private folder. Deeper down, 01 and 02 can be folders of the module. */
+function privateFiles(string $root): array
+{
+    if (! file_exists($root . '/.git')) {
+        return [];
+    }
+    $found = preg_grep('~(?:^|/)00/|^0[12]/~', explode("\n", str_replace("\r", '', runCommand(['git', 'ls-files'], $root))));
+
+    return $found === false ? [] : array_values($found);
+}
+
+/**
+ * @param array<string,?string> $changes
  */
 function applyPlan(string $root, array $changes): void
 {
@@ -432,10 +499,17 @@ function applyPlan(string $root, array $changes): void
     try {
         foreach ($changes as $path => $body) {
             $file = $root . '/' . $path;
+            $written[] = $path;
+            if ($body === null) {
+                if (! unlink($file)) {
+                    throw new RuntimeException("Cannot remove $path");
+                }
+
+                continue;
+            }
             if (! is_dir(dirname($file))) {
                 mkdir(dirname($file), 0755, true);
             }
-            $written[] = $path;
             if (file_put_contents($file, $body, LOCK_EX) !== strlen($body)) {
                 throw new RuntimeException("Write failed: $path");
             }

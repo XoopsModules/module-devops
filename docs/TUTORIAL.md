@@ -54,6 +54,8 @@ Everything is fine. GitHub will accept it.
 - **suggestions**: nice to have. They never stop you.
 - **PLEASE FIX**: the file, the line and the reason are below the list.
 
+Does "Unit tests" say **PLEASE FIX** with "This test is incomplete"? Then the module has empty tests that a tool made once, often in `tests/Unit/class`. Fill them or delete them.
+
 The older findings are worth a look when you have time. Open `phpstan-baseline.neon` and search for "undefined method" first: these are the places where a page can stop with an error.
 
 ## 4. Commit and push

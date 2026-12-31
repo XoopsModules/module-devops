@@ -10,6 +10,10 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - Modules for PHP 8.4 and newer (`28x`, `40x`, and others that need it) use PHPUnit 13. The others stay on PHPUnit 11,
   which runs on PHP 8.2, too.
 - Dependabot no longer proposes a new major version of PHPUnit in the modules. It comes from here.
+- The same standard files in every module: `.gitignore` always contains the private folders `00/`, `01/` and `02/`, old
+  standard lines from other templates go away, and a missing `LICENSE` is added. Your own rules stay.
+- The set-up removes `.codeclimate.yml`, its badge in the README and a `phpstan.neon` that only points out of the module.
+  It names everything that goes before it asks, and it warns when Git contains files of a private folder.
 - When Composer cannot get the tools, the set-up names the command that shows the reason.
 - Formatting: aligned `=` and `=>` stay as they are, and so do `!$x` and `! $x`. The short `fn()` has no space, as in PER.
 
