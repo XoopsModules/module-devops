@@ -39,6 +39,8 @@ foreach (['master' => '40x', 'main' => '27x', '25x' => '25x', '27x' => '27x', '2
     checkPilot(str_contains($files['.gitignore'], 'keep-this'), 'Lost gitignore rules');
     checkPilot(str_contains($files['rector.php'], 'PHP_' . str_replace('.', '', $profile['php'])), 'Wrong Rector target');
     checkPilot(str_contains($files['.github/workflows/ci.yml'], "branches: ['$branch']"), 'Wrong trigger');
+    $strict = in_array($id, ['28x', '40x'], true);
+    checkPilot(str_contains($files['phpstan.neon.dist'], 'level: 8') === $strict && str_contains($files['phpstan.neon.dist'], 'allRules: false') !== $strict, 'Wrong PHPStan rules');
     checkPilot(! isset($files['.github/workflows/release-tar-gz.yml']), 'Distributed central workflow');
     applyPlan($root, $files);
     $composer = readJson($root . '/composer.json');
@@ -82,3 +84,17 @@ foreach (['master' => '40x', 'main' => '27x', '25x' => '25x', '27x' => '27x', '2
     checkPilot(textFile($root . '/xoops_version.php') === $version, 'Modified runtime');
     echo "$branch -> $id OK\n";
 }
+
+// A write that fails takes back the files before it.
+$root = str_replace('\\', '/', sys_get_temp_dir()) . '/xoops-fixture-' . bin2hex(random_bytes(8));
+mkdir($root . '/blocked', 0700, true);
+file_put_contents($root . '/old.txt', 'old');
+$failed = false;
+
+try {
+    @applyPlan($root, ['old.txt' => 'changed', 'new.txt' => 'new', 'blocked' => 'a folder has this name']);
+} catch (RuntimeException) {
+    $failed = true;
+}
+checkPilot($failed && textFile($root . '/old.txt') === 'old' && ! is_file($root . '/new.txt'), 'Failed write left mixed files');
+echo "failed write OK\n";

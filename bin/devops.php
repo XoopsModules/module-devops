@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 const BASE = __DIR__ . '/..';
 require_once BASE . '/common/requirements.php';
-const RELEASE = '1.2.0';
+const RELEASE = '1.3.0';
 
 /**
  * @return array<mixed>
@@ -64,7 +64,7 @@ function generatedFiles(array $meta, array $profile): array
     $php = str_replace('.', '', $profile['matrix'][0]);
     $files = [];
     foreach (['.editorconfig', '.php-cs-fixer.dist.php', 'phpstan-bootstrap.php', 'phpstan.neon.dist', 'phpunit.xml.dist',
-        'rector.php', 'stubs/xoops.stub', 'tests/bootstrap.php', 'tests/helpers/RequiresXoops.php',
+        'rector.php', 'tests/bootstrap.php', 'tests/helpers/RequiresXoops.php',
         'tests/helpers/detect-dirname.php', '.github/dependabot.yml'] as $path) {
         $files[$path] = str_replace(['core27', 'XoopsCore27', '8.2+', '1.1.0'], [$id, 'XOOPS ' . $profile['xoops'], $profile['php'] . '+', RELEASE], textFile(BASE . '/' . $path));
     }
@@ -83,20 +83,24 @@ function generatedFiles(array $meta, array $profile): array
     }
     $files['phpstan.neon.dist'] = str_replace('        - tests/unit-bootstrap.php (?)', "        - tests/helpers/RequiresXoops.php (?)\n        - tests/unit-bootstrap.php (?)", $files['phpstan.neon.dist']);
     $files['rector.php'] = str_replace(['PHP_82', 'php82:'], ['PHP_' . $php, 'php' . $php . ':'], $files['rector.php']);
-    if (in_array($id, ['28x', '40x'], true)) {
-        // Composer supplies the actual XMF classes on modern profiles.
-        $files['stubs/xoops.stub'] = explode('namespace Xmf\\Module {', $files['stubs/xoops.stub'])[0];
+    // Generated from the real core by build-stubs.php. XMF comes from Composer, for 2.5 it is part of the core.
+    $files['stubs/xoops.stub'] = textFile(BASE . '/stubs/' . $id . '.stub');
+    foreach (['phpstan.neon.dist', 'phpstan-tests.neon.dist'] as $config) {
+        $files[$config] = str_replace('stubs/27x.stub', 'stubs/xoops.stub', $files[$config]);
+        if (in_array($id, ['25x', '27x'], true)) {
+            // Modules with a history: only real mistakes, no questions of style such as == or empty().
+            $files[$config] = str_replace('    level: 8', "    level: 5\n    strictRules:\n        allRules: false", $files[$config]);
+        }
     }
     if ($id === '25x') {
         // The modern XOOPS set can rewrite queries to exec(), absent on 2.5.
         $files['rector.php'] = (string) preg_replace('~    // XOOPS-specific.*?->withSets.*?\n~s', '', $files['rector.php']);
         $files['rector.php'] = str_replace("use Xoops\\Rector\\Set\\XoopsSetList;\n", '', $files['rector.php']);
-        $files['stubs/xoops.stub'] = str_replace('        public function exec(string $sql): bool {}', '', $files['stubs/xoops.stub']);
     }
     $files['phpunit.xml.dist'] = str_replace('>bin</directory>', '>' . $meta['source'] . '</directory>', $files['phpunit.xml.dist']);
     $files['tests/Unit/ModuleMetadataTest.php'] = str_replace('XoopsModules\\Yourmodule', $meta['namespace'], textFile(BASE . '/common/ModuleMetadataTest.php'));
     $files['tests/Integration/.gitkeep'] = '';
-    foreach (['check', 'integration', 'requirements'] as $script) {
+    foreach (['all', 'check', 'integration', 'requirements'] as $script) {
         $files['.xoops-ci/' . $script . '.php'] = textFile(BASE . '/common/' . $script . '.php');
     }
     $files['.xoops-ci/check.php'] = strtr($files['.xoops-ci/check.php'], [
@@ -142,17 +146,31 @@ function composerDefaults(array $meta, array $profile): array
     if ($meta['profile'] === '25x') {
         unset($c['require-dev']['xoops/rector-xoops']);
     }
-    if (in_array($meta['profile'], ['28x', '40x'], true)) {
-        $c['require-dev']['xoops/xmf'] = $meta['profile'] === '28x' ? '^1.8@beta' : '^2.0@alpha';
+    $xmf = ['27x' => '^1.6', '28x' => '^1.8@beta', '40x' => '^2.0@alpha'][$meta['profile']] ?? null;
+    if ($xmf !== null) {
+        $c['require-dev']['xoops/xmf'] = $xmf;
+    }
+    // The other libraries of the core, only when the module uses them
+    foreach ($meta['libraries'] as $library => $version) {
+        $c['require-dev'][$library] = $version;
     }
     $s = &$c['scripts'];
+    // Name the files: an old phpstan.neon or phpunit.xml in the module would win otherwise.
+    $s['analyse'] = 'phpstan analyse --configuration=phpstan.neon.dist --memory-limit=512M';
+    $s['cs:check'] = 'php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --diff';
+    $s['cs:fix'] = 'php-cs-fixer fix --config=.php-cs-fixer.dist.php';
+    $s['test'] = 'phpunit --configuration=phpunit.xml.dist';
+    $s['test:unit'] = $s['test'] . ' --testsuite Unit';
     $s['analyse:tests'] = 'phpstan analyse --configuration=phpstan-tests.neon.dist --memory-limit=512M';
     $s['analyse:baseline'] = ['@php .xoops-ci/check.php baseline', $s['analyse:baseline'] . ' --allow-empty-baseline',
         'phpstan analyse --configuration=phpstan-tests.neon.dist --generate-baseline=phpstan-tests-baseline.neon --memory-limit=512M --allow-empty-baseline'];
+    // The two commands that a developer needs. The others are the single steps.
+    $s['check'] = ['Composer\\Config::disableProcessTimeout', '@php .xoops-ci/all.php'];
+    $s['fix'] = '@cs:fix';
     $s['lint'] = '@php .xoops-ci/check.php lint';
     $s['check:module'] = '@php .xoops-ci/check.php module';
     $s['test:integration'] = '@php .xoops-ci/integration.php';
-    $s['test:integration:suite'] = 'phpunit --testsuite Integration --fail-on-skipped --fail-on-empty-test-suite';
+    $s['test:integration:suite'] = $s['test'] . ' --testsuite Integration --fail-on-skipped --fail-on-empty-test-suite';
     $s['qa'] = ['@lint', '@check:module', '@cs:check', '@analyse', '@analyse:tests', '@rector', '@test:unit'];
 
     return $c;
@@ -206,6 +224,32 @@ function moduleLayout(string $root, array $mapping, string $name): array
     }
 
     return [is_dir($root . '/class') ? 'class' : 'src', 'XoopsModules\\' . ucfirst($name)];
+}
+
+/**
+ * @return array<string,string>
+ */
+function usedLibraries(string $root): array
+{
+    $found = [];
+    $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+        static fn (SplFileInfo $file): bool => ! $file->isLink() && ! in_array($file->getFilename(), ['.git', '.build', 'vendor', 'node_modules', 'stubs'], true)
+    ));
+    foreach ($files as $file) {
+        if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
+            continue;
+        }
+        $code = textFile($file->getPathname());
+        foreach (['Xoops\\ModuleTools' => ['xoops/moduletools', '^1.14'], 'Xoops\\Helpers' => ['xoops/helpers', '^1.2']] as $namespace => [$library, $version]) {
+            if (str_contains($code, $namespace)) {
+                $found[$library] = $version;
+            }
+        }
+    }
+    ksort($found);
+
+    return $found;
 }
 
 /**
@@ -273,6 +317,11 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
         'branch' => $branch, 'source' => $source, 'phpVersion' => (int) $major * 10000 + (int) $minor * 100 + (int) $patch]);
     $warnings = moduleRequirementErrors($minimums, $profile['xoops'], $profile['php']);
     $files = generatedFiles($meta, $profile);
+    $meta['libraries'] = $id === '25x' ? [] : usedLibraries($root);
+    // The pages in the main folder include header.php, too.
+    $pages = glob($root . '/*.php');
+    $pages = array_diff(array_map(basename(...), $pages === false ? [] : $pages), ['xoops_version.php', 'phpstan-bootstrap.php', 'rector.php']);
+    $files['phpstan.neon.dist'] = str_replace("              - include/*\n", "              - include/*\n" . implode('', array_map(static fn (string $page): string => "              - $page\n", $pages)), $files['phpstan.neon.dist']);
     $matches = glob($root . '/tests/*Test.php');
     foreach ($matches === false ? [] : $matches as $test) {
         if (1 === preg_match('/^[\w.-]+$/D', basename($test))) {
@@ -374,14 +423,30 @@ function applyPlan(string $root, array $changes): void
     if (is_dir($backup)) {
         fwrite(STDERR, "Backups: $backup\n");
     }
-    foreach ($changes as $path => $body) {
-        $file = $root . '/' . $path;
-        if (! is_dir(dirname($file))) {
-            mkdir(dirname($file), 0755, true);
+    $written = [];
+
+    try {
+        foreach ($changes as $path => $body) {
+            $file = $root . '/' . $path;
+            if (! is_dir(dirname($file))) {
+                mkdir(dirname($file), 0755, true);
+            }
+            $written[] = $path;
+            if (file_put_contents($file, $body, LOCK_EX) !== strlen($body)) {
+                throw new RuntimeException("Write failed: $path");
+            }
         }
-        if (file_put_contents($file, $body, LOCK_EX) !== strlen($body)) {
-            throw new RuntimeException("Write failed: $path");
+    } catch (Throwable $e) {
+        // All files or none: half of them would look like your own changes the next time.
+        foreach ($written as $path) {
+            if (is_file($backup . '/' . $path)) {
+                copy($backup . '/' . $path, $root . '/' . $path);
+            } elseif (is_file($root . '/' . $path)) {
+                unlink($root . '/' . $path);
+            }
         }
+
+        throw $e;
     }
 }
 
