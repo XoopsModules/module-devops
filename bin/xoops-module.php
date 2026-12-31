@@ -143,7 +143,7 @@ function installTools(string $root): void
     touch($root . '/.build/tools-unfinished');
     $done = tryCommand('composer ' . $command . ' --no-interaction --no-progress --quiet', $root, true);
     if ($done === null) {
-        throw new RuntimeException('Composer could not get the tools, see above.');
+        throw new RuntimeException("Composer could not get the tools. To see why, run this in the folder of the module:\n  composer $command");
     }
     unlink($root . '/.build/tools-unfinished');
 }
