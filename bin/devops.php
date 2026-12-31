@@ -87,6 +87,10 @@ function generatedFiles(array $meta, array $profile): array
     $files['stubs/xoops.stub'] = textFile(BASE . '/stubs/' . $id . '.stub');
     foreach (['phpstan.neon.dist', 'phpstan-tests.neon.dist'] as $config) {
         $files[$config] = str_replace('stubs/27x.stub', 'stubs/xoops.stub', $files[$config]);
+        if (in_array($id, ['25x', '27x'], true)) {
+            // Modules with a history: only real mistakes, no questions of style such as == or empty().
+            $files[$config] = str_replace('    level: 8', "    level: 5\n    strictRules:\n        allRules: false", $files[$config]);
+        }
     }
     if ($id === '25x') {
         // The modern XOOPS set can rewrite queries to exec(), absent on 2.5.

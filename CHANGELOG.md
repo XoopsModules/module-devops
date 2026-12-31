@@ -10,8 +10,9 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - The easy way: drag a module onto `xoops-module.cmd` (or run `php bin/xoops-module.php`) to set up, check or fix it.
 - Modules get `composer check`, with a summary in plain words, and `composer fix`.
 - PHPStan knows all of XOOPS now: `stubs/25x.stub`, `27x.stub`, `28x.stub` and `40x.stub` are generated from the real
-  core by `bin/build-stubs.php`. A module that had 914 findings before, most of them false alarms, now has 298.
+  core by `bin/build-stubs.php`. A module that had 914 findings before, most of them false alarms, now has 143.
 - 27x modules get XMF from Composer, too. ModuleTools and Helpers are added when a module uses them.
+- Milder PHPStan rules for `25x` and `27x`: level 5, no strict rules. `28x` and `40x` stay at level 8 with strict rules.
 - The checks always use our settings. An old `phpstan.neon` or `phpunit.xml` in the module no longer gets in the way.
 - On `master` or `main`, the set-up finds out by itself when the organization has a branch such as `25x` for this version.
 - The message about a missing migration file says what is wrong and which file an update looks for.

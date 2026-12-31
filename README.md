@@ -63,6 +63,8 @@ On Windows, you can also drag the folder onto `xoops-module.cmd` and press **2**
 
 **Do my users get these files?** No. The ZIP of a release leaves them out.
 
+**How strict is it?** For XOOPS 2.5 and 2.7 it reports only what can really go wrong. For 2.8 and 4.0, where modules are new or rewritten, the rules are strict.
+
 **The check complains, but my code is right.** That can happen. [Tell us](https://github.com/XoopsModules/module-devops/issues), so that we correct it here for everybody.
 
 **I don't want it any more.** Delete the files. Your module does not need them to run.

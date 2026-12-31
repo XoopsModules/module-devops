@@ -39,6 +39,8 @@ foreach (['master' => '40x', 'main' => '27x', '25x' => '25x', '27x' => '27x', '2
     checkPilot(str_contains($files['.gitignore'], 'keep-this'), 'Lost gitignore rules');
     checkPilot(str_contains($files['rector.php'], 'PHP_' . str_replace('.', '', $profile['php'])), 'Wrong Rector target');
     checkPilot(str_contains($files['.github/workflows/ci.yml'], "branches: ['$branch']"), 'Wrong trigger');
+    $strict = in_array($id, ['28x', '40x'], true);
+    checkPilot(str_contains($files['phpstan.neon.dist'], 'level: 8') === $strict && str_contains($files['phpstan.neon.dist'], 'allRules: false') !== $strict, 'Wrong PHPStan rules');
     checkPilot(! isset($files['.github/workflows/release-tar-gz.yml']), 'Distributed central workflow');
     applyPlan($root, $files);
     $composer = readJson($root . '/composer.json');

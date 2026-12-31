@@ -35,7 +35,7 @@ Press Enter. The first time takes a few minutes, because the tools have to be do
 ## 3. Read the result
 
 ~~~text
-298 older findings are now on a list (phpstan-baseline.neon). They do not stop you, only new ones do.
+143 older findings are now on a list (phpstan-baseline.neon). They do not stop you, only new ones do.
 
   PHP syntax ..................... OK
   Version and requirements ....... OK
