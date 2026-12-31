@@ -7,6 +7,13 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+- The easy way: drag a module onto `xoops-module.cmd` (or run `php bin/xoops-module.php`) to set up, check or fix it.
+- Modules get `composer check`, with a summary in plain words, and `composer fix`.
+- PHPStan knows all of XOOPS now: `stubs/25x.stub`, `27x.stub`, `28x.stub` and `40x.stub` are generated from the real
+  core by `bin/build-stubs.php`. A module that had 914 findings before, most of them false alarms, now has 298.
+- 27x modules get XMF from Composer, too. ModuleTools and Helpers are added when a module uses them.
+- New README and tutorial for module developers. The details moved to `docs/REFERENCE.md` and `docs/MAINTAINING.md`.
+
 - Removed dependabot-auto-merge.yml. GitHub blocks its trigger on public repositories by default, and it
   did not wait for the checks. Dependabot updates are reviewed and merged by hand.
 - Added the first run on GitHub to the pilot results.

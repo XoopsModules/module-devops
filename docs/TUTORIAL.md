@@ -1,223 +1,74 @@
-# Using module-devops with a XOOPS module
+# Your first ten minutes
 
-This walkthrough takes one module branch from a clean checkout to a reviewed set of development tools. It uses XMF Blog on `40x` as the example. Substitute your own module name, folder and target branch.
+This page takes one module from "no checks" to "GitHub looks after it". The example module is called `mymodule`. If you already have a pull request from us, merge it and go on with [step 3](#3-read-the-result).
 
-**Start with a local preview.** You can run the installer and the module checks without GitHub write access or a running XOOPS site. Only the integration section needs a configured site.
+You need PHP 8.4, [Composer](https://getcomposer.org/download/), Git and a copy of your module from GitHub.
 
-## What the repository does
+## 1. Say what your module needs
 
-`module-devops` maintains shared settings for testing, static analysis and packaging across XOOPS modules. Its installer reads your branch and `xoops_version.php`, selects a compatibility profile, then prepares files in your module repository. Small GitHub Actions workflows in the module call the shared workflows here.
-
-Keep the two repositories separate. Run the installer from `module-devops` and run Composer checks from the **module**. Copying the entire tools repository into a module would also copy its administration scripts and its own release configuration.
-
-The installer leaves application code and database tables alone. Installing the development tools does not install or upgrade your module in XOOPS.
-
-## 1. Prepare your checkout
-
-Use Git, PHP CLI 8.2 or later for the installer, and Composer 2 for the development tools. PHP 8.4 is a good starting point for the examples. Use a newer interpreter if your module requires it.
-
-The commands below use PowerShell. On Linux or macOS, the PHP, Git and Composer commands work the same way once you substitute your paths and shell variables.
-
-~~~powershell
-$devops = 'C:/work/module-devops'
-$module = 'C:/work/xmfblog'
-$repo = 'xmfblog'
-$target = '40x'
-
-Set-Location $devops
-php -v
-composer --version
-git -C $module status --short --branch
-~~~
-
-Use a clean checkout of the target branch or a separate working copy. If you are preparing a pull request on a feature branch, set `$target` to the branch that will receive it. **`--branch` selects settings and CI triggers. It never switches Git branches.** Without this option the installer reads the current branch.
-
-`--repo` is the GitHub repository name. For a checkout named `volunteers-28x`, use `--repo=volunteers --branch=28x`. The installed XOOPS directory name comes from the module's `dirname` when available.
-
-## 2. Check the compatibility profile
-
-Review these fields in `xoops_version.php`. Keep the minimums as literal strings so the installer and release job can read them without executing the module.
+Look into `xoops_version.php`. These two lines must be there:
 
 ~~~php
-$modversion['dirname']   = 'xmfblog';
-$modversion['min_xoops'] = '4.0.0';
-$modversion['min_php']   = '8.4';
+'min_xoops' => '2.7.4',
+'min_php'   => '8.4',
 ~~~
 
-| Target branch | XOOPS line | Default PHP syntax checks |
-|---|---|---|
-| `25x` | 2.5.11.x | 7.4 and 8.0 through 8.6 |
-| `27x` | 2.7.x | 8.2 through 8.6 |
-| `28x` | 2.8.x | 8.4 through 8.6 |
-| `40x` | 4.0.x | 8.4 through 8.6 |
-| `main` or `master` | Selected from `min_xoops` | Uses the selected profile |
+Everything else follows from them: which PHP versions are checked, and which sites get your releases. XOOPS shows them to the administrators, too.
 
-The installer requests XMF `^1.8@beta` for `28x` and `^2.0@alpha` for `40x`. For a previously enrolled 28x checkout, review the dependency change and refresh the local lock with `composer update xoops/xmf --with-dependencies` if needed.
+## 2. Set it up
 
-A higher `min_php` raises the starting version. For example, wgArticle on `main` declares XOOPS 2.7.4 and PHP 8.4. It receives the `27x` profile and checks PHP 8.4, 8.5 and 8.6.
+Download [module-devops](https://github.com/XoopsModules/module-devops) and drag the folder of your module onto `xoops-module.cmd`. Press **1**.
 
-If automatic selection fails, check the literal minimums first. For a deliberate exception, add an explicit option such as `--profile=27x` to the installer commands. A shared exception belongs in [config/overrides.json](../config/overrides.json). A profile cannot make incompatible application code run on an older core.
+On Linux and macOS: `php bin/xoops-module.php setup ../mymodule`
 
-## 3. Preview, apply and verify
+~~~text
+Module:  mymodule, branch main
+Needs:   XOOPS 2.7.4, PHP 8.4
+Checked: PHP 8.4, 8.5, 8.6
 
-From the tools repository, run the preview.
-
-~~~powershell
-php bin/devops.php --module="$module" --repo=$repo --branch=$target --dry-run
+24 new files, 2 changed: only settings for the checks. The code of your module stays as it is.
+Go on? [Y/n]
 ~~~
 
-Preview is the default. Read the JSON line before applying anything. On a first installation, expect `status` to be `pending` and `files` to list the proposed changes. Check the profile in `id`, then read `warnings` and `conflicts`.
+Press Enter. The first time takes a few minutes, because the tools have to be downloaded.
 
-| Status | What to do |
-|---|---|
-| `pending` | Review the proposed files and confirm the intended branch. |
-| `conflict` | Save your local edits and compare the named files with the shared templates. Resolve ownership before retrying. |
-| `applied` | Inspect the changes and run verification. |
-| `current` | No file changes are pending. Check for warnings too. |
+## 3. Read the result
 
-Once the preview looks right, apply the files and check that a second run would leave them unchanged.
+~~~text
+298 older findings are now on a list (phpstan-baseline.neon). They do not stop you, only new ones do.
 
-~~~powershell
-php bin/devops.php --module="$module" --repo=$repo --branch=$target --apply
-git -C $module status --short
-git -C $module diff
-php bin/devops.php --module="$module" --repo=$repo --branch=$target --verify
-$LASTEXITCODE
+  PHP syntax ..................... OK
+  Version and requirements ....... OK
+  composer.json .................. OK
+  Unit tests ..................... OK
+  Mistakes in the code ........... OK
+  Mistakes in the tests .......... OK
+  Known problems in libraries .... OK
+  Formatting ..................... suggestions (composer fix does it for you)
+  Newer ways to write PHP ........ suggestions (composer rector shows them)
+
+Everything is fine. GitHub will accept it.
 ~~~
 
-A successful verification of the example produces this result.
+- **OK**: nothing to do.
+- **suggestions**: nice to have. They never stop you.
+- **PLEASE FIX**: the file, the line and the reason are below the list.
 
-~~~json
-{"repo":"xmfblog","branch":"40x","id":"40x","status":"current","warnings":[],"conflicts":[],"files":[]}
-~~~
+The older findings are worth a look when you have time. Open `phpstan-baseline.neon` and search for "undefined method" first: these are the places where a page can stop with an error.
 
-Exit code `0` means the command succeeded. A preview can succeed with pending changes. Verification returns `1` for pending changes or warnings. A conflict or command failure returns `2`. Read stderr for details. Verification checks synchronization. Run the tests separately.
+## 4. Commit and push
 
-### What to review in Git
+Commit the new files and push them, or open a pull request. From now on, GitHub runs the checks for every change. You find the result as a green or red mark beside the commit, and on the page **Actions**.
 
-`git diff` omits new untracked files. Check `git status --short` as well.
+## 5. Publish a version
 
-| File or directory | Developer responsibility |
-|---|---|
-| `.xoops-devops.json` | Commit this manifest with the generated files. It records the branch, profile, workflow reference and managed hashes. Leave the hashes intact. |
-| `composer.json` | Review dependencies, scripts and PSR-4 mappings. The installer preserves existing custom settings. Check any reported collisions. |
-| `.github/workflows/` | Confirm the target branch, PHP matrix and shared workflow reference. |
-| `.xoops-ci/`, `stubs/`, `*.dist`, `rector.php` | Review generated checks and configuration. Prefer supported local overrides for personal settings. |
-| `tests/` | Keep existing tests and add tests for module behavior. The generated metadata test checks layout and minimum PHP only. |
-| `.gitignore`, `.gitattributes` | Keep your own rules outside the marked blocks. The attributes control what ships in release archives. |
+1. Write the new version into `xoops_version.php` and the changelog, and commit.
+2. Set a tag with this version, for example `v1.2.0`, and push it. For a test version, add a hyphen: `v1.2.0-Beta1`.
 
-The installer backs up changed existing files under a temporary directory and prints its path. Keep that path until you have reviewed the result. To undo an installation, restore only the affected tracked files from your clean starting point or backup and remove only the newly created files you reviewed.
+GitHub makes the release with a clean ZIP, and a `tar.gz` follows within a few hours. You can write your own text into the release afterwards. Leave the line with `min_xoops` in it: XOOPS reads it to offer your release only to sites that it fits.
 
-## 4. Run checks in the module
+## Later
 
-Switch to the trusted module checkout. Review Composer scripts and allowed plugins before installing dependencies.
+When there are new settings, we send a pull request. You can also do step 2 again at any time: it updates the files and leaves your own ones alone.
 
-~~~powershell
-Set-Location $module
-composer install
-composer validate --strict
-composer test:unit
-composer analyse
-composer analyse:tests
-~~~
-
-If the module tracks a lockfile and its dependencies changed, resolve the reported dependency changes and review the lockfile diff. Keep `vendor/` and generated caches out of your commit.
-
-| Command | What it checks |
-|---|---|
-| `composer lint` | PHP syntax using the current interpreter |
-| `composer check:module` | Module version, declared XOOPS and PHP minimums against the generated profile, and applicable XMF migration filenames |
-| `composer test:unit` | PHPUnit unit tests, including the generated metadata test |
-| `composer analyse` | PHPStan analysis of module code |
-| `composer analyse:tests` | PHPStan analysis of PHPUnit suites with a suitable PHP version |
-| `composer cs:check` | Proposed formatting changes |
-| `composer rector` | Proposed code transformations |
-| `composer qa` | The strict local sequence, which stops at the first failed step |
-| `composer audit` | Known dependency advisories, checked separately |
-
-Run individual commands when you want to see all findings. Both `composer cs:fix` and `composer rector:fix` **rewrite files**. Review their previews first and test the resulting changes separately.
-
-For a legacy branch, use an actual PHP 7.4 interpreter to check syntax without loading modern Composer tools. Substitute the installed executable path.
-
-~~~powershell
-& 'C:/path/to/php7.4/php.exe' .xoops-ci/check.php lint
-~~~
-
-A syntax pass does not exercise a module page, permissions or an upgrade. Test those on each supported XOOPS line. If a migration filename check fails, inspect the schema and upgrade path before renaming anything.
-
-## 5. Establish a PHPStan baseline once
-
-A baseline records reviewed findings that already exist. PHPStan can then fail on new findings while you work through older ones.
-
-1. Inspect both analysis reports. Correct inaccurate autoload mappings, missing dependency declarations and missing core symbols first.
-2. If both baseline files still contain the empty installer templates and the remaining findings are understood, run the following commands in the module.
-
-~~~powershell
-composer analyse:baseline
-composer analyse
-composer analyse:tests
-~~~
-
-3. Review and commit `phpstan-baseline.neon` and `phpstan-tests-baseline.neon`. A clean new module can keep the empty templates.
-4. Fix new errors in the code. Remove obsolete entries as you resolve old findings.
-
-The initialization command refuses to replace an established baseline. Synchronization preserves both files. PHPStan matches messages, paths and counts, so an identical new error in the same file can replace an old one without increasing the count.
-
-## 6. Test with XOOPS
-
-For unit tests, check the exact namespace and source directory in `composer.json`. XMF Blog uses this mapping even though it also has a `class/` directory.
-
-~~~json
-{"autoload":{"psr-4":{"XmfBlog\\":"src/"}}}
-~~~
-
-Use `composer dump-autoload` after correcting a mapping. Put module-specific test doubles in `tests/unit-bootstrap.php` if needed. The bootstrap skips those doubles when you request a real XOOPS runtime.
-
-For an integration check, use a disposable site with the module installed and active. **The checkout running the command must be the same directory the site loads.** A separate copy with identical contents will fail this check. Open a fresh PowerShell session for the example and adjust the paths and host.
-
-~~~powershell
-$env:XOOPS_ROOT_PATH = 'C:/wamp64/www/400test0/htdocs'
-$env:XOOPS_TEST_HOST = '400test0.lo'
-Set-Location "$env:XOOPS_ROOT_PATH/modules/xmfblog"
-try {
-    composer test:integration
-} finally {
-    Remove-Item Env:XOOPS_ROOT_PATH, Env:XOOPS_TEST_HOST
-}
-~~~
-
-The smoke test boots the site, checks that the module is active and reads each declared table. If you have PHPUnit integration tests in `tests/Integration/`, run `composer test:integration:suite` inside the same `try` block. That command fails on an empty or skipped suite.
-
-## 7. Prepare a pull request and release
-
-Before committing, review new files and existing diffs, including both baselines and the manifest. Include any module-owned test fixtures that the suite needs. Describe remaining warnings and the XOOPS and PHP versions you exercised.
-
-The generated CI workflow runs on pushes and pull requests targeting the configured branch. Confirm the referenced shared workflows exist in [XoopsModules/module-devops](https://github.com/XoopsModules/module-devops) at the configured `workflowRef` before enabling remote runs. The default is `v1`. Local checks work independently of that publication.
-
-Shared CI treats formatting and Rector proposals as warnings. Tool execution failures, failing tests and new PHPStan findings still fail CI. Local `composer qa` remains strict about proposed changes.
-
-Before tagging a release, run these checks from the module checkout.
-
-~~~powershell
-php .xoops-ci/check.php module
-php .xoops-ci/check.php release
-~~~
-
-The second command previews the compatibility marker. For XMF Blog it prints `<!-- min_xoops: 4.0.0, min_php: 8.4 -->`. XOOPS uses this information to filter releases by compatibility. Missing or ambiguous literal minimums block publication.
-
-Use a hyphen for prereleases such as `v1.2.3-Alpha1`, `v1.2.3-Beta1` or `v1.2.3-RC1`. The workflow marks any matching tag containing a hyphen as a GitHub prerelease.
-
-Pushing a matching version tag such as `v1.2.3` triggers publication. Check the tagged commit and its minimums carefully, especially when several branches share a repository. The workflow builds a ZIP from tracked files using `git archive`, checks the module folder and adds the marker to the GitHub release notes.
-
-## 8. Keep the module current
-
-After updating your local copy of `module-devops`, repeat the preview, apply and verify steps for each supported branch. Use the same target branch and review the diff each time. The installer leaves obsolete files in place for you to review.
-
-To see what the published module branches would receive, return to the tools repository and run a read-only preview.
-
-~~~powershell
-Set-Location $devops
-php bin/devops.php --org=XoopsModules --repo=extcal --branch=27x --dry-run
-~~~
-
-This uses a fresh clone and cannot see your uncommitted work. Use `--module` for local changes. Organization maintainers can find inventory and pull-request instructions in the [README](../README.md#repository-inventory-and-updates).
+Do you want to know more? The [reference](REFERENCE.md) explains every command and file.

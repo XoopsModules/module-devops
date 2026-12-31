@@ -1,124 +1,79 @@
 # XOOPS module DevOps
 
-Maintain one set of development tools for the XoopsModules organization. Run the installer from this repository. It selects a profile from the target branch and generates the module files. An ordinary checkout of module-devops also contains central administration code that must stay here.
+**You write the module. This finds the mistakes, before your users do.**
 
-Start with the [developer tutorial](docs/TUTORIAL.md) and [pilot results](docs/pilot-results.md). The v1 workflow interface supports 25x, 27x, 28x and 40x. A release of this repository does not rename module branches.
+It adds automatic checks to a XOOPS module. After that, GitHub looks at every change by itself and tells you when something is wrong.
 
-## Local installation
+## Why?
 
-Use PHP 8.2 or newer, Composer 2 and Git. Use PHP 8.4 for consistent local QA. The generator itself needs only PHP and Git. Use an isolated checkout when reviewing an upgrade.
+XOOPS modules have to run on many versions of PHP, and with a XOOPS that keeps moving. Nobody can try every page on every version after each change. So mistakes reach the users, and the developer hears about them from the forum.
 
-~~~sh
-php bin/devops.php --module=../extcal --branch=25x --dry-run
-php bin/devops.php --module=../extcal --branch=25x --apply
-php bin/devops.php --module=../extcal --branch=25x --verify
+A real example: the first check of a new and carefully written module found this:
+
+~~~text
+admin/article.php
+  213  Call to an undefined method Xoops\ModuleTools\Common\Resizer::resizeImage()
 ~~~
 
-The default mode is preview. Omit --branch to read the current Git branch. Use --repo=extcal if the checkout directory has a different name. A branch argument selects configuration only. It never checks out a different branch.
+This method exists only in an older version of the class. Uploading an image in the administration ended with an error page, but only with certain settings, so nobody had noticed. The check saw it at once.
 
-| Branch | Profile | XOOPS target | PHP checks |
-|---|---|---|---|
-| master, main | auto | From min_xoops | Starts at the higher of the profile and min_php |
-| 25x | 25x | 2.5.11 | 7.4, 8.0 through 8.6 |
-| 27x | 27x | 2.7.x | 8.2 through 8.6 |
-| 28x | 28x | 2.8.x | 8.4 through 8.6 |
-| 40x | 40x | 4.0.x | 8.4 through 8.6 |
+## What do I get?
 
-On main and master, 2.5.x maps to 25x, 2.7.x to 27x, 2.8.x to 28x and 4.0.x to 40x. Missing or unsupported XOOPS versions require an explicit selection. A higher declared PHP minimum raises the generated Composer requirement, syntax matrix, Rector and PHPStan targets on every branch. For example, 2.7.4 and PHP 8.4 select 27x with PHP 8.4 through 8.6.
+| Without it | With it |
+|---|---|
+| You try your module on the PHP you have | Every change is read by all PHP versions that your module supports |
+| Users find the mistakes | You see them before you publish |
+| A pull request: is it safe to merge? | A green or a red mark answers the first questions |
+| You pack the ZIP by hand and forget a file, or ship your tests | You set a version tag, and GitHub makes a clean release with ZIP and tar.gz |
+| Somebody installs a version that does not fit their XOOPS | XOOPS offers only the releases that fit |
+| Every module has its own settings, and all get old | We keep them up to date here, for all modules |
 
-The installer respects existing PSR-4 mappings and otherwise looks for a declared namespace in src/ and class/. Unit runs can supply module-specific doubles in tests/unit-bootstrap.php. A configured XOOPS integration boot skips that file.
+It does not replace trying your module in the browser. It cannot know whether a page does what you want.
 
-Edit config/branches.json for shared defaults and config/overrides.json for exceptions such as {"example:main":"27x"}. Use --profile=27x for an explicit local decision. Record lasting exceptions in the overrides file. Version warnings are advisory during install and fail verification. Review any difference before merging, particularly main or master repositories that have already moved to a newer core.
+## What do I have to do?
 
-Each output line is JSON. Status 0 means a successful operation, 1 means verification found pending changes or warnings, and 2 indicates a conflict or failure. On a conflict the module is left unchanged. An apply run backs up changed existing files in a private temporary directory. Keep your normal Git history and review the diff before committing.
+**Usually nothing.** We send you a pull request with the files. You merge it, and that is all.
 
-## What is managed
+If you want to do it yourself, you need PHP 8.4, [Composer](https://getcomposer.org/download/) and Git:
 
-- profiles holds each PHP matrix and minimum versions. The shared root tool configurations are used both here and by the generator. common contains consumer-only templates.
-- .xoops-devops.json records module identity, selected branch, profile, workflowRef, sonar opt-in, and hashes of managed content. Commit it with the generated files.
-- Existing Composer keys belong to the module. Only absent keys or previously managed unmodified values are updated. Check the reported collisions and refresh a tracked lockfile if dependencies changed.
-- Existing ignore and attribute rules are preserved outside marked blocks. A customized managed file stops installation. Review its diff against the proposed template before resolving the conflict.
-- Existing PHPStan baselines, module tests, licenses, changelogs, READMEs and application files stay in place. Retired or disabled files are never deleted automatically. Review obsolete callers when turning a feature off.
-- The generator never runs module code, invokes Composer in the target, changes permissions or updates databases. Static version and language checks recognize literal declarations. Dynamic declarations need review.
+1. Download this repository.
+2. Drag the folder of your module onto **`xoops-module.cmd`** and press **1**.
+3. Commit the new files.
 
-## Repository inventory and updates
+On Linux and macOS: `php bin/xoops-module.php setup ../mymodule`
 
-~~~sh
-php bin/devops.php --org=XoopsModules --pilots --dry-run
-php bin/devops.php --org=XoopsModules --repo=extcal --branch=27x --verify
-php bin/devops.php --org=XoopsModules --all --dry-run > inventory.jsonl
-~~~
+## And every day?
 
-The pilots are listed in config/pilots.json. Fleet runs create fresh shallow clones under the printed temporary directory. They leave those copies for review, so plan disk space and clean up finished runs. The all-repository inventory uses the authenticated GitHub CLI and skips forks, archived and disabled repositories, configured exclusions, unsupported branches and trees without xoops_version.php. A manual review workflow provides a read-only Actions summary.
+You work as before. GitHub does the checks when you push.
 
-### First PHPStan baseline
+If you want to know the result before you push, there are two commands in the folder of your module:
 
-Run composer install in a trusted pilot checkout. Inspect composer analyse and composer analyse:tests before running composer analyse:baseline once. This initializes phpstan-baseline.neon and phpstan-tests-baseline.neon only if both still match the empty installer templates. Review and track the two files with the module. Run both analysis commands again. PHPStan compares messages, file paths and counts. New findings fail CI. Existing baselines are never refreshed by synchronization or CI. When maintaining a baseline, review removals and keep new defects out of it.
+| Command | What it does |
+|---|---|
+| `composer check` | Runs all checks and says in plain words what to fix |
+| `composer fix` | Tidies up the formatting for you |
 
-The shared CI reports formatting and Rector proposals as warnings. Other tool failures block CI. Local composer qa remains strict about suggestions.
+On Windows, you can also drag the folder onto `xoops-module.cmd` and press **2** or **3**.
 
-### Publishing
+## Questions
 
-The release job reads both numeric minimums from the tagged xoops_version.php without executing it. It includes a marker such as `<!-- min_xoops: 4.0.0, min_php: 8.4 -->` alongside generated notes. An unresolved or ambiguous minimum blocks publication. The module check also rejects profile mismatches. Hyphenated version tags produce GitHub prereleases.
+**Does it change my code?** No. Setting up adds settings for the checks and changes `composer.json`, `.gitignore` and `.gitattributes`. Only `composer fix` touches your code: spaces, line breaks and the like.
 
-1. Review and publish the shared workflows in XoopsModules/module-devops. Establish the reviewed v1 tag or pin a 40-character commit in workflowRef. Keep incompatible workflow changes on a new major version.
-2. Preview the pilots, review metadata warnings and resolve any managed file conflicts. Check with a dedicated test site before installing on a production site.
-3. Only when authorized, run the following commands with an account permitted to push workflow changes and create pull requests. Configure Git authentication and gh separately.
+**My module is old and has hundreds of findings.** That is normal. They go on a list once and do not stop you. Only new mistakes do. Take care of the old ones when you have time.
 
-~~~sh
-php bin/devops.php --org=XoopsModules --repo=extgallery --branch=25x --pr
-php bin/devops.php --org=XoopsModules --pilots --pr
-php bin/devops.php --org=XoopsModules --all --pr
-~~~
+**Do my users get these files?** No. The ZIP of a release leaves them out.
 
-The all-repository PR mode targets enrolled branches with a manifest. A named repository or pilot list supports initial enrollment. Set managed to false to opt out. The CLI checks the central workflow reference before pushing. It creates a separate branch for each target and baseline release, skips existing open PRs for that branch, and never force-pushes or auto-merges. Review existing PRs before issuing a new release. Check the returned exit code and stderr for errors.
+**The check complains, but my code is right.** That can happen. [Tell us](https://github.com/XoopsModules/module-devops/issues), so that we correct it here for everybody.
 
-## Running checks in a module
+**I don't want it any more.** Delete the files. Your module does not need them to run.
 
-~~~sh
-composer install
-composer validate --strict
-composer qa
-composer audit
-~~~
+## More
 
-- composer lint parses PHP sources with the running interpreter. PHP 7.4 users can run php .xoops-ci/check.php lint without installing modern dev dependencies. Development configurations using newer syntax are excluded from runtime lint.
-- composer check:module checks the module version, PHP minimum and expected XMF migration filename. It flags mismatches for review. It does not execute SQL or prove a migration safe.
-- composer cs:check, composer analyse, composer analyse:tests, composer rector and composer test:unit run the individual gates. Review diagnostics before running cs:fix, rector:fix or analyse:baseline. PHPUnit code uses a separate PHPStan configuration targeting at least PHP 8.2. The 25x profile omits the modern XOOPS Rector set because legacy database APIs differ.
-- composer test:integration requires XOOPS_ROOT_PATH pointing to a configured disposable htdocs with this checkout installed at modules/<dirname>. Set XOOPS_TEST_HOST when needed. It checks the active module and queries the declared tables. A failed boot fails the command. Run composer test:integration:suite for real PHPUnit Integration tests, which must be present. composer test:coverage requires a coverage driver.
-- PHPStan reads English constant names without including language files. The supplied stub covers a subset of XOOPS. Check findings against the real core before changing module logic.
-- The reusable CI separates runtime checks from modern tooling. Runtime jobs run the standalone calendar, GD and upgrade scripts when present. Configured-site integration remains a separate local check.
-- The reusable release workflow checks the module directory, validates archive contents and attaches the ZIP on version tags. Modules with runtime Composer dependencies need their own dependency packaging step.
-- SonarCloud scans the modules with its Automatic Analysis. It needs no token and no workflow. To limit the scan, add a .sonarcloud.properties file with plain folder names to the default branch.
-- Only a module that wants test coverage in SonarCloud needs the optional CI scan. First turn off Automatic Analysis for that project (Administration > Analysis Method), because SonarCloud refuses to run both. Then set sonar to true in the manifest, apply again, check the generated project key and organization, and configure SONAR_TOKEN.
-
-## Organization defaults
-
-The organization/ directory is a separate starter tree for XoopsModules/.github. Review and merge its contents there once. Repository-specific issue and security links should remain local. Existing repository community documents take precedence. The central tar workflow and its script are excluded from consumer installations.
-
-## Maintaining this repository
-
-Run composer install and composer qa here. The tests include a six-branch fixture exercise for profile selection, Composer merge, preserved files, repeatability and conflict handling. Change the baseline release constant in bin/devops.php when publishing a new installer version. Keep the versioned workflow interface backward compatible.
-
-### The tar.gz of every release
-
-Administrators can download each module as a ZIP or as a `tar.gz`, with the same files in both.
-You upload or build only the ZIP. `release-tar-gz.yml` runs once an hour in this repository,
-finds the releases that have a ZIP but no `tar.gz`, makes the `tar.gz` from the ZIP, compares both
-and adds it to the release. If the ZIP has a `.sha256` file, the `tar.gz` gets one too. The modules
-need no file and no setting for it.
-
-- To run it at once: *Actions → Release tar.gz → Run workflow*. "Try only" is ticked at first;
-  clear it to upload.
-- It never replaces a file. After replacing a ZIP, delete the `tar.gz` of that release, and the
-  next run makes a new one.
-- It covers all releases since 2026-12-28 and, of the older ones, the latest release of a module.
-  Private and archived repositories are left out; GitHub does not allow changes to archived ones.
-- It uses the secret `XOOPS_MODULES_TARGZ`. When that token expires, the runs fail until a new one
-  is saved.
-- GitHub pauses scheduled workflows in a repository without any activity for 60 days. If that
-  happens, enable the workflow again on the *Actions* page.
+- [Step by step](docs/TUTORIAL.md): your first ten minutes
+- [Reference](docs/REFERENCE.md): every command and file
+- [Maintaining](docs/MAINTAINING.md): for the people who look after all modules
+- [Pilot results](docs/pilot-results.md)
 
 ## License
 
-GNU GPL 2.0 or later. See the XOOPS project for details.
+GNU GPL 2.0 or later
