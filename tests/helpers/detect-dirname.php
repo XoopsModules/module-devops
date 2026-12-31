@@ -15,6 +15,17 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
 
+$manifest = $root . '/.xoops-devops.json';
+if (is_file($manifest)) {
+    /** @var array{module:string} $metadata */
+    $metadata = json_decode((string) file_get_contents($manifest), true, 512, JSON_THROW_ON_ERROR);
+    if (1 !== preg_match('/^[A-Za-z0-9_-]+$/D', $metadata['module'])) {
+        throw new RuntimeException('Invalid module directory');
+    }
+    echo $metadata['module'];
+    exit(0);
+}
+
 // 1. xoops_version.php
 $versionFile = $root . '/xoops_version.php';
 if (is_file($versionFile)) {

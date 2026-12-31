@@ -1,0 +1,13 @@
+name: SonarCloud
+on:
+  push:
+    branches: ['BRANCH']
+  pull_request:
+    branches: ['BRANCH']
+permissions:
+  contents: read
+jobs:
+  scan:
+    uses: XoopsModules/module-devops/.github/workflows/module-sonar.yml@REF_VERSION
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

@@ -26,19 +26,11 @@
         </testsuite>
     </testsuites>
 
-    <!--
-        Coverage: the bare baseline ships no source code, so <source>/<coverage> are omitted to keep
-        `composer test` warning-free (failOnWarning is on — a non-existent <source> directory would
-        otherwise fail the run). Adopters: add your code dir(s) once they exist, e.g.:
-          <source><include><directory suffix=".php">class</directory></include></source>
-          <coverage><report><html outputDirectory=".build/coverage"/></report></coverage>
-    -->
+    <source><include><directory suffix=".php">bin</directory></include></source>
 
     <php>
         <ini name="display_errors" value="1"/>
         <ini name="error_reporting" value="-1"/>
         <env name="APP_ENV" value="testing"/>
-        <!-- Path to the booted XOOPS runtime, set by CI; see tests/bootstrap.php -->
-        <env name="XOOPS_ROOT_PATH" value=""/>
     </php>
 </phpunit>

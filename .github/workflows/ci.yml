@@ -1,29 +1,15 @@
-# CI — XOOPS module DevOps baseline.
-# Profile: XoopsCore27 / PHP 8.2+
-# xoops-overlay:profile=core27
-#
-# Self-contained quality gate: runs `composer qa` (CS-Fixer check, PHPStan, Rector dry-run,
-# PHPUnit) on the supported PHP matrix. When the org hosts a shared reusable workflow you can
-# replace this whole job with:
-#   uses: XoopsModules27x/.github/.github/workflows/module-ci.yml@v1
-name: CI
-
+name: Baseline CI
 on:
   push:
     branches: [master, main]
   pull_request:
-
+  workflow_dispatch:
 permissions:
   contents: read
-
 jobs:
-  qa:
-    name: QA (PHP ${{ matrix.php }})
+  test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        php: ['8.2', '8.3', '8.4', '8.5']
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,12 +18,10 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: ${{ matrix.php }}
+          php-version: '8.4'
           coverage: none
           tools: composer:v2
 
-      - name: Install dependencies
-        run: composer install --no-interaction --no-progress
-
-      - name: Quality gate
-        run: composer qa
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer qa

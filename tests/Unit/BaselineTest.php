@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace XoopsModules\Yourmodule\Tests\Unit;
+namespace XoopsModules\DevOps\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 
@@ -21,6 +21,13 @@ final class BaselineTest extends TestCase
     public function testComposerAutoloadResolves(): void
     {
         self::assertTrue(class_exists(TestCase::class));
+        foreach (['25x', '27x', '28x', '40x'] as $id) {
+            $file = __DIR__ . '/../../profiles/' . $id . '/profile.json';
+            /** @var array{php:string,matrix:list<string>} $profile */
+            $profile = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame($profile['php'], $profile['matrix'][0]);
+            self::assertContains('8.6', $profile['matrix']);
+        }
     }
 
     public function testRequiresXoopsSkipsWithoutRuntime(): void

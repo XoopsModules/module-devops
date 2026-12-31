@@ -1,0 +1,41 @@
+name: Review module profiles
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Repositories to preview
+        type: choice
+        options: [pilots, all]
+        default: pilots
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Read-only inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          set -o pipefail
+          php bin/devops.php --org=XoopsModules "--$SCOPE" --dry-run | tee inventory.jsonl
+      - name: Review
+        if: always()
+        run: |
+          if test -s inventory.jsonl; then
+            echo '### XOOPS module inventory' >> "$GITHUB_STEP_SUMMARY"
+            jq -r '"- " + .repo + " / " + .branch + " — " + .id + " — " + .status + " " + (.warnings | join(", "))' inventory.jsonl >> "$GITHUB_STEP_SUMMARY"
+          fi

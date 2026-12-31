@@ -1,0 +1,92 @@
+name: Module CI
+on:
+  workflow_call:
+    inputs:
+      profile:
+        required: true
+        type: string
+      matrix:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: module-ci-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      - run: php .xoops-ci/check.php lint
+      - run: php .xoops-ci/check.php module
+      - name: Standalone compatibility checks
+        run: |
+          for test in tests/calendar.php tests/gd-compat.php tests/upgrade-compat.php; do
+            if test -f "$test"; then php "$test"; fi
+          done
+  quality:
+    name: Quality (${{ inputs.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: ${{ fromJSON(inputs.matrix)[0] == '8.6' && '8.6' || fromJSON(inputs.matrix)[0] == '8.5' && '8.5' || '8.4' }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Locate Composer cache
+        id: cache
+        run: echo "path=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.cache.outputs.path }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - run: composer validate --strict
+      - run: composer install --prefer-dist --no-progress --no-interaction
+      - run: composer audit
+      - run: composer test:unit
+        if: ${{ !cancelled() }}
+      - name: Review cs:check suggestions
+        run: |
+          composer cs:check || {
+            status=$?
+            if [ "$status" -ne 8 ]; then exit "$status"; fi
+            echo "::warning::Review the cs:check changes above"
+          }
+        if: ${{ !cancelled() }}
+      - run: composer analyse
+        if: ${{ !cancelled() }}
+      - run: composer analyse:tests
+        if: ${{ !cancelled() }}
+      - name: Review rector suggestions
+        run: |
+          composer rector || {
+            status=$?
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+            echo "::warning::Review the rector changes above"
+          }
+        if: ${{ !cancelled() }}

@@ -1,24 +1,24 @@
 {
     "name": "xoopsmodules/module-devops",
     "description": "Standard DevOps baseline for XOOPS modules — GitHub config, CI, Dependabot, and quality tooling (PHPStan, PHP-CS-Fixer, Rector, PHPUnit).",
-    "type": "xoops-module",
+    "type": "project",
     "license": "GPL-2.0-or-later",
     "homepage": "https://xoops.org",
     "support": {
-        "issues": "https://github.com/XoopsModules27x/module-devops/issues",
-        "source": "https://github.com/XoopsModules27x/module-devops"
+        "issues": "https://github.com/XoopsModules/module-devops/issues",
+        "source": "https://github.com/XoopsModules/module-devops"
     },
     "require": {
         "php": ">=8.2"
     },
     "autoload": {
         "psr-4": {
-            "XoopsModules\\Yourmodule\\": "class/"
+            "XoopsModules\\DevOps\\": "class/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "XoopsModules\\Yourmodule\\Tests\\": "tests/"
+            "XoopsModules\\DevOps\\Tests\\": "tests/"
         }
     },
     "config": {
@@ -33,23 +33,27 @@
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
-        "phpunit/phpunit": "^11.0 || ^13.4.6",
+        "phpunit/phpunit": "^11.5",
         "rector/rector": "^2.0",
         "xoops/rector-xoops": "^1.0@alpha"
     },
     "scripts": {
-        "analyse": "phpstan analyse --configuration=phpstan.neon.dist --memory-limit=512M",
+        "analyse": "phpstan analyse --memory-limit=512M",
         "analyse:baseline": "phpstan analyse --configuration=phpstan.neon.dist --generate-baseline=phpstan-baseline.neon --memory-limit=512M",
-        "cs:check": "php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php",
-        "cs:fix": "php-cs-fixer fix --config=.php-cs-fixer.dist.php",
+        "cs:check": "php-cs-fixer fix --dry-run --diff",
+        "cs:fix": "php-cs-fixer fix",
         "rector": "rector process --dry-run",
         "rector:fix": "rector process",
-        "test": "phpunit --configuration=phpunit.xml.dist",
+        "test": "phpunit",
         "qa": [
             "@cs:check",
             "@analyse",
             "@rector",
-            "@test"
-        ]
+            "@test",
+            "@php tests/pilot.php"
+        ],
+        "test:unit": "phpunit --testsuite Unit",
+        "test:integration": "phpunit --testsuite Integration --fail-on-skipped --fail-on-empty-test-suite",
+        "test:coverage": "phpunit --coverage-clover=.build/coverage/clover.xml"
     }
 }

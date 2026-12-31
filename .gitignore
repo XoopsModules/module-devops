@@ -1,5 +1,5 @@
 # .gitignore — XOOPS module DevOps baseline
-# xoops-overlay:profile=core27
+# Shared working copy exclusions
 #
 # Keeps dependencies, build output, tool caches, and local/IDE/OS files out of git.
 # Release ZIP exclusions are handled by .gitattributes `export-ignore`, not here.
@@ -37,7 +37,7 @@ desktop.ini
 # --- Dependencies ---
 /vendor/
 /node_modules/
-# Module ships as XOOPS source, not `composer require` — lock stays local.
+# Keep local dev-tool locks out of module distributions.
 # Commit composer.lock instead if you want pinned dev-tool versions in CI.
 composer.lock
 package-lock.json

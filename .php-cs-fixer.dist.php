@@ -14,31 +14,20 @@ declare(strict_types=1);
  * @see https://cs.symfony.com
  */
 
-$paths = array_filter([
-    __DIR__ . '/admin',
-    __DIR__ . '/blocks',
-    __DIR__ . '/class',
-    __DIR__ . '/include',
-    __DIR__ . '/preloads',
-    __DIR__ . '/src',
-    __DIR__ . '/tests',
-], is_dir(...));
-
 $finder = (new PhpCsFixer\Finder())
-    ->in($paths ?: [__DIR__])
-    ->exclude(['vendor', '.build', 'node_modules'])
+    ->in(__DIR__)
+    ->exclude(['vendor', '.build', 'node_modules', 'templates_c', 'assets', 'language', 'templates', 'common'])
     ->name('*.php')
     ->ignoreDotFiles(true)
     ->ignoreVCS(true);
 
 return (new PhpCsFixer\Config())
-    ->setRiskyAllowed(true)
+    ->setRiskyAllowed(false)
     ->setRules([
         '@PSR12'                       => true,
-        '@PSR12:risky'                 => true,
         // XOOPS house style: keep `<?php declare(strict_types=1);` on ONE line.
         // PSR-12 would split it; disabling these two opening-tag rules preserves the
-        // one-liner, while `declare_strict_types` below still enforces/adds it inline.
+        // one-liner. Strict typing is a separate migration.
         'blank_line_after_opening_tag' => false,
         'linebreak_after_opening_tag'  => false,
         'array_syntax'                 => ['syntax' => 'short'],
@@ -47,7 +36,7 @@ return (new PhpCsFixer\Config())
         'cast_spaces'                  => ['space' => 'single'],
         'class_attributes_separation'  => ['elements' => ['method' => 'one']],
         'concat_space'                 => ['spacing' => 'one'],
-        'declare_strict_types'         => true,
+        'declare_strict_types'         => false,
         'method_argument_space'        => ['on_multiline' => 'ensure_fully_multiline'],
         'no_unused_imports'            => true,
         'not_operator_with_successor_space' => true,

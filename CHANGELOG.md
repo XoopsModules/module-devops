@@ -5,11 +5,24 @@ All notable changes to this module are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-<!-- Replace the placeholders below with your module's real name, repo URL, and
-     release history. Add a new dated section under each tagged release;
-     keep day-to-day changes under [Unreleased] until you cut the next tag. -->
-
 ## [Unreleased]
+
+## [1.2.0] - 2026-12-30
+
+- Use XMF 1.8 on 28x and XMF 2.0 on 40x. Check module minimums against the generated profile in CI.
+- Mark hyphenated release tags as prereleases and document the 28x and 40x pilot results.
+
+- Resolve main and master from module requirements and include compatibility metadata in releases.
+- Detect source namespaces, support WampServer CLI startup and include top-level PHPUnit tests.
+- Expand XOOPS symbols and add guarded initial PHPStan baselines for runtime and test code.
+- Report formatting and Rector proposals separately from tool failures in shared CI.
+
+- Added the 28x profile for XOOPS 2.8.x with PHP 8.4 through 8.6.
+- Added branch-aware profiles, a preview-first PHP installer, organization inventory and opt-in pull requests.
+- Added reusable module CI, release and optional Sonar workflows, plus a separate organization defaults pack.
+- Added consumer checks for PHP syntax, XMF schema filenames and configured XOOPS installations.
+- Preserve custom Composer keys, ignore rules, baselines and tests. Block conflicting managed file updates.
+- Avoid executing module language files during analysis. Correct XOOPS handler inheritance and database write stubs.
 
 ### Added
 
@@ -28,16 +41,3 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - README: an *Extending the stub* section, because declaring a class in the shared stub
   converts one `class.notFound` into a `method.notFound` per undeclared method and quietly
   invalidates matching baseline entries in every consuming module.
-
-### Changed
-
-### Fixed
-
-## [1.0.0] - YYYY-MM-DD
-
-### Added
-
-- Initial release.
-
-[Unreleased]: https://github.com/XoopsModules27x/module-devops/commits/master
-[1.0.0]: https://github.com/XoopsModules27x/module-devops/releases/tag/1.0.0

@@ -84,8 +84,15 @@ namespace {
         public function add(CriteriaElement $criteriaElement, string $signe = 'AND'): void {}
     }
 
+    class XoopsDatabaseFactory
+    {
+        public static function getDatabaseConnection(): XoopsDatabase {}
+    }
+
     class XoopsDatabase
     {
+        public function exec(string $sql): bool {}
+
         public function prefix(string $table = ''): string {}
 
         public function quoteString(string $str): string {}
@@ -115,9 +122,11 @@ namespace {
         public function errno(): int {}
     }
 
-    class XoopsMySQLDatabase extends XoopsDatabase {}
+    class XoopsMySQLDatabase extends XoopsDatabase
+    {
+    }
 
-    class XoopsPersistableObjectHandler
+    class XoopsPersistableObjectHandler extends XoopsObjectHandler
     {
         public function __construct(?XoopsDatabase $db = null, string $table = '', string $className = '', string $keyName = '', string $identifierName = '') {}
 
@@ -167,10 +176,47 @@ namespace {
     {
         public function isAdmin(?int $module_id = null): bool {}
 
+        public static function getUnameFromId($userid, $usereal = 0, $linked = false): string {}
+
         public function uid(): int {}
 
         /** @return array<int,int> */
         public function getGroups(): array {}
+    }
+
+    function redirect_header($url, $time = 3, $message = '', $addredirect = true, $allowExternalLink = false): void {}
+    function xoops_cp_header(): void {}
+    function xoops_cp_footer(): void {}
+
+    interface ModernThemeWidgetInterface
+    {
+        public function getWidgetData();
+        public function getWidgetPriority();
+        public function isWidgetEnabled();
+    }
+
+    class XoopsBlock extends XoopsObject {}
+
+    class XoopsThemeForm
+    {
+        public function __construct($title, $name, $action, $method = 'post', $addtoken = false) {}
+        public function addElement($formElement, $required = false) {}
+        public function render(): string {}
+        public function display(): void {}
+    }
+
+    class XoopsFormHidden
+    {
+        public function __construct($name, $value) {}
+    }
+
+    function xoops_getHandler($name, $optional = false) {}
+    function formatTimestamp($time, $format = 'l', $timeoffset = ''): string {}
+
+    class XoopsPreload
+    {
+        public static function getInstance(): self {}
+        public function triggerEvent($event_name, $args = []) {}
     }
 
     class XoopsPreloadItem
