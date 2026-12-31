@@ -165,6 +165,7 @@ function composerDefaults(array $meta, array $profile): array
     $s['cs:fix'] = 'php-cs-fixer fix --config=.php-cs-fixer.dist.php';
     $s['test'] = 'phpunit --configuration=phpunit.xml.dist';
     $s['test:unit'] = $s['test'] . ' --testsuite Unit';
+    $s['test:coverage'] = $s['test'] . ' --coverage-clover=.build/coverage/clover.xml';
     $s['analyse:tests'] = 'phpstan analyse --configuration=phpstan-tests.neon.dist --memory-limit=512M';
     $s['analyse:baseline'] = ['@php .xoops-ci/check.php baseline', $s['analyse:baseline'] . ' --allow-empty-baseline',
         'phpstan analyse --configuration=phpstan-tests.neon.dist --generate-baseline=phpstan-tests-baseline.neon --memory-limit=512M --allow-empty-baseline'];
