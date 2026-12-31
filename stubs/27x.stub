@@ -10025,6 +10025,7 @@ class XoopsConfigOptionHandler extends \XoopsObjectHandler
     {
     }
 }
+/** @mixin \XoopsMySQLDatabase */
 abstract class XoopsDatabase
 {
     /** @var string */
@@ -20837,7 +20838,6 @@ class PHPMailer
     public $AuthType = '';
     /** @var array */
     protected $SMTPXClient = [];
-    /** @var OAuthTokenProvider */
     protected $oauth;
     /** @var int */
     public $Timeout = 300;
@@ -20883,7 +20883,6 @@ class PHPMailer
     public $XMailer = '';
     /** @var string|callable */
     public static $validator = 'php';
-    /** @var SMTP */
     protected $smtp;
     /** @var array */
     protected $to = [];
@@ -21028,7 +21027,6 @@ class PHPMailer
     {
     }
     /**
-     * @deprecated This method will be removed in the next major release of PHPMailer.
      * @param string $addrstr The address list string
      * @param bool|null $useimap Deprecated in PHPMailer 6.11.0.
      * @param string $charset The charset to use when decoding the address list string.
@@ -21126,11 +21124,9 @@ class PHPMailer
     protected function mailSend($header, $body)
     {
     }
-    /** @return SMTP */
     public function getSMTPInstance()
     {
     }
-    /** @return SMTP */
     public function setSMTPInstance(\PHPMailer\PHPMailer\SMTP $smtp)
     {
     }
@@ -21737,7 +21733,6 @@ class PHPMailer
     protected function doCallback($isSent, $to, $cc, $bcc, $subject, $body, $from, $extra)
     {
     }
-    /** @return OAuthTokenProvider */
     public function getOAuth()
     {
     }
@@ -21794,17 +21789,9 @@ class FilterInput
     public function cleanVar($source, $type = 'string')
     {
     }
-    /**
-     * @param String $source - input string to be 'cleaned'
-     * @return String $source - 'cleaned' version of input parameter
-     */
     protected function remove($source)
     {
     }
-    /**
-     * @param String $source - input string to be 'cleaned'
-     * @return String $source - 'cleaned' version of input parameter
-     */
     protected function filterTags($source)
     {
     }
@@ -21822,10 +21809,6 @@ class FilterInput
     protected function filterAttr($attrSet)
     {
     }
-    /**
-     * @param String $source string to decode
-     * @return String $source decoded
-     */
     protected function decode($source)
     {
     }

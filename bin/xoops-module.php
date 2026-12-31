@@ -26,16 +26,21 @@ function ask(string $question): string
 function tryCommand(string $command, string $folder, bool $show = false): ?string
 {
     putenv('COMPOSER_PROCESS_TIMEOUT=0');
-    $output = [];
-    $code = 0;
-    $line = 'cd ' . (PHP_OS_FAMILY === 'Windows' ? '/d ' : '') . escapeshellarg($folder) . ' && ' . $command;
-    if ($show) {
-        passthru($line, $code);
-    } else {
-        exec($line . ' 2>&1', $output, $code);
+    // The folder goes in as the working directory: names with % or ! would not survive in a command line.
+    $process = proc_open($command . ' 2>&1', [STDIN, ['pipe', 'w']], $pipes, $folder);
+    if (! is_resource($process)) {
+        return null;
+    }
+    $output = '';
+    while (! feof($pipes[1])) {
+        $part = (string) fread($pipes[1], 8192);
+        $output .= $part;
+        if ($show) {
+            echo $part;
+        }
     }
 
-    return $code === 0 ? implode("\n", $output) : null;
+    return proc_close($process) === 0 ? trim($output) : null;
 }
 
 /** The name on GitHub: the folder on this computer may have another one. */
@@ -78,7 +83,8 @@ function targetBranch(string $root): string
         $profile = moduleProfile($root);
         if (in_array($branch, ['main', 'master'], true) && $profile !== null) {
             $heads = tryCommand('git ls-remote --heads https://github.com/XoopsModules/' . escapeshellarg(repositoryName($root)) . '.git', $root) ?? '';
-            if (! str_contains($heads, 'refs/heads/' . $branch) && str_contains($heads, 'refs/heads/' . $profile)) {
+            $names = preg_match_all('~refs/heads/(\S+)~', $heads, $found) > 0 ? $found[1] : [];
+            if (! in_array($branch, $names, true) && in_array($profile, $names, true)) {
                 say("On GitHub the branch for this version is called $profile, so the checks are set up for $profile.");
 
                 return $profile;
@@ -116,9 +122,14 @@ function needsComposer(string $root, int $phpVersion): void
 function installTools(string $root): void
 {
     say('Getting the tools. The first time takes a few minutes ...');
-    // Update only our tools. The versions of your own libraries stay.
-    $tools = array_keys(readJson($root . '/composer.json')['require-dev']);
-    $command = is_file($root . '/composer.lock') ? 'update ' . implode(' ', $tools) . ' --with-dependencies' : 'install';
+    // Update only the tools that come from here. The versions of your own libraries stay.
+    $tools = [];
+    foreach (array_keys(readJson($root . '/.xoops-devops.json')['composer']) as $key) {
+        if (str_starts_with((string) $key, '/require-dev/')) {
+            $tools[] = substr((string) $key, 13);
+        }
+    }
+    $command = is_file($root . '/composer.lock') && $tools !== [] ? 'update ' . implode(' ', $tools) . ' --with-dependencies' : 'install';
     $done = tryCommand('composer ' . $command . ' --no-interaction --no-progress --quiet', $root, true);
     if ($done === null) {
         throw new RuntimeException('Composer could not get the tools, see above.');
@@ -143,8 +154,12 @@ function checkModule(string $root): int
 
 function fixModule(string $root): int
 {
-    if (! is_dir($root . '/vendor/friendsofphp')) {
+    if (! is_file($root . '/.xoops-devops.json')) {
         return checkModule($root);
+    }
+    if (! is_dir($root . '/vendor/friendsofphp')) {
+        needsComposer($root, (int) readJson($root . '/.xoops-devops.json')['phpVersion']);
+        installTools($root);
     }
     if (tryCommand('composer fix', $root, true) === null) {
         return 1;
@@ -168,7 +183,8 @@ function setUpModule(string $root, bool $yes): int
     $repository = repositoryName($root);
     [$profile, $warnings, $conflicts, $changes] = plan($root, $branch, $repository, null);
     $matrix = readJson(BASE . '/profiles/' . $profile . '/profile.json')['matrix'];
-    $versions = array_filter($matrix, static fn (string $version): bool => version_compare($version, $minimums['php'], '>='));
+    $floor = implode('.', array_slice(explode('.', $minimums['php']), 0, 2));
+    $versions = array_filter($matrix, static fn (string $version): bool => version_compare($version, $floor, '>='));
     say("\nModule:  $repository, branch $branch");
     say('Needs:   XOOPS ' . $minimums['xoops'] . ', PHP ' . $minimums['php']);
     say('Checked: PHP ' . implode(', ', $versions) . "\n");
@@ -222,11 +238,9 @@ function rememberOldFindings(string $root): void
         }
     }
     say('Looking for older mistakes in the code ...');
-    if (tryCommand('composer analyse', $root) !== null && tryCommand('composer analyse:tests', $root) !== null) {
-        return;
-    }
-    if (tryCommand('composer analyse:baseline', $root) === null) {
-        return; // the check that follows shows the reason
+    // Written for a clean module, too: later mistakes must not end up on the list when somebody sets up again.
+    if (tryCommand('composer analyse:baseline', $root) === null || knownFindings($root) === 0) {
+        return; // the check that follows shows a problem
     }
     say(knownFindings($root) . ' older findings are now on a list (phpstan-baseline.neon). They do not stop you, only new ones do.');
 }

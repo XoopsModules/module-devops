@@ -1,12 +1,12 @@
 # Your first ten minutes
 
-This page takes one module from "no checks" to "GitHub looks after it". The example module is called `mymodule`. If you already have a pull request from us, merge it and go on with [step 3](#3-read-the-result).
+This page takes one module from "no checks" to "GitHub looks after it". The example module is called `mymodule`. If you got a pull request from us, merge it. You are done: the result is on the page **Actions** on GitHub. To see it on your own computer, run `composer install` and `composer check` in the folder of your module.
 
 You need PHP 8.4, [Composer](https://getcomposer.org/download/), Git and a copy of your module from GitHub.
 
 ## 1. Say what your module needs
 
-Look into `xoops_version.php`. These two lines must be there:
+Look into `xoops_version.php`. These two lines must be there, with the versions that **your** module needs. This one needs XOOPS 2.7.4 and PHP 8.4:
 
 ~~~php
 'min_xoops' => '2.7.4',
@@ -58,7 +58,7 @@ The older findings are worth a look when you have time. Open `phpstan-baseline.n
 
 ## 4. Commit and push
 
-Commit the new files and push them, or open a pull request. From now on, GitHub runs the checks for every change. You find the result as a green or red mark beside the commit, and on the page **Actions**.
+Commit the new files and push them, or open a pull request. From now on, GitHub runs the checks for every pull request, and for every push to this branch. You find the result as a green or red mark beside the commit, and on the page **Actions**.
 
 ## 5. Publish a version
 

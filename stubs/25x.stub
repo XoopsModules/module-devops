@@ -19070,10 +19070,7 @@ interface FacadeInterface
     public function __construct(\Kint\Parser\Parser $p, \Kint\Renderer\RendererInterface $r);
     public function setStatesFromStatics(array $statics): void;
     public function setStatesFromCallInfo(array $info): void;
-    /**
-     * @param array              $vars Data to dump
-     * @param ContextInterface[] $base The base contexts
-     */
+    /** @param array              $vars Data to dump */
     public function dumpAll(array $vars, array $base): string;
 }
 class Kint implements \Kint\FacadeInterface
@@ -19172,7 +19169,6 @@ class Kint implements \Kint\FacadeInterface
     public static function createFromStatics(array $statics): ?\Kint\FacadeInterface
     {
     }
-    /** @return BaseContext[] Base contexts for the arguments */
     public static function getBasesFromParamInfo(array $params, int $argc): array
     {
     }
@@ -19180,7 +19176,6 @@ class Kint implements \Kint\FacadeInterface
      * @param array   $aliases Call aliases as found in Kint::$aliases
      * @param array[] $trace   Backtrace
      * @param array   $args    Arguments
-     * @return KintCallInfo Call info
      */
     public static function getCallInfo(array $aliases, array $trace, array $args): array
     {
@@ -19952,7 +19947,6 @@ class Assert
     {
     }
     /**
-     * @param Countable|array $array
      * @param int             $number
      * @param string          $message
      * @return void
@@ -19961,7 +19955,6 @@ class Assert
     {
     }
     /**
-     * @param Countable|array $array
      * @param int|float       $min
      * @param string          $message
      * @return void
@@ -19970,7 +19963,6 @@ class Assert
     {
     }
     /**
-     * @param Countable|array $array
      * @param int|float       $max
      * @param string          $message
      * @return void
@@ -19979,7 +19971,6 @@ class Assert
     {
     }
     /**
-     * @param Countable|array $array
      * @param int|float       $min
      * @param int|float       $max
      * @param string          $message
@@ -20029,7 +20020,6 @@ class Assert
     {
     }
     /**
-     * @param Closure $expression
      * @param string  $class
      * @param string  $message
      * @return void
@@ -22151,7 +22141,6 @@ trait Mixin
     {
     }
     /**
-     * @param Countable|array|null $array
      * @param int                  $number
      * @param string               $message
      * @return void
@@ -22160,7 +22149,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array> $array
      * @param int                       $number
      * @param string                    $message
      * @return void
@@ -22169,7 +22157,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array|null> $array
      * @param int                            $number
      * @param string                         $message
      * @return void
@@ -22178,7 +22165,6 @@ trait Mixin
     {
     }
     /**
-     * @param Countable|array|null $array
      * @param int|float            $min
      * @param string               $message
      * @return void
@@ -22187,7 +22173,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array> $array
      * @param int|float                 $min
      * @param string                    $message
      * @return void
@@ -22196,7 +22181,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array|null> $array
      * @param int|float                      $min
      * @param string                         $message
      * @return void
@@ -22205,7 +22189,6 @@ trait Mixin
     {
     }
     /**
-     * @param Countable|array|null $array
      * @param int|float            $max
      * @param string               $message
      * @return void
@@ -22214,7 +22197,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array> $array
      * @param int|float                 $max
      * @param string                    $message
      * @return void
@@ -22223,7 +22205,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array|null> $array
      * @param int|float                      $max
      * @param string                         $message
      * @return void
@@ -22232,7 +22213,6 @@ trait Mixin
     {
     }
     /**
-     * @param Countable|array|null $array
      * @param int|float            $min
      * @param int|float            $max
      * @param string               $message
@@ -22242,7 +22222,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array> $array
      * @param int|float                 $min
      * @param int|float                 $max
      * @param string                    $message
@@ -22252,7 +22231,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Countable|array|null> $array
      * @param int|float                      $min
      * @param int|float                      $max
      * @param string                         $message
@@ -22382,7 +22360,6 @@ trait Mixin
     {
     }
     /**
-     * @param Closure|null $expression
      * @param string       $class
      * @param string       $message
      * @return void
@@ -22391,7 +22368,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Closure> $expression
      * @param string            $class
      * @param string            $message
      * @return void
@@ -22400,7 +22376,6 @@ trait Mixin
     {
     }
     /**
-     * @param iterable<Closure|null> $expression
      * @param string                 $class
      * @param string                 $message
      * @return void
@@ -22485,17 +22460,9 @@ class FilterInput
     public function cleanVar($source, $type = 'string')
     {
     }
-    /**
-     * @param String $source - input string to be 'cleaned'
-     * @return String $source - 'cleaned' version of input parameter
-     */
     protected function remove($source)
     {
     }
-    /**
-     * @param String $source - input string to be 'cleaned'
-     * @return String $source - 'cleaned' version of input parameter
-     */
     protected function filterTags($source)
     {
     }
@@ -22513,10 +22480,6 @@ class FilterInput
     protected function filterAttr($attrSet)
     {
     }
-    /**
-     * @param String $source string to decode
-     * @return String $source decoded
-     */
     protected function decode($source)
     {
     }
@@ -22553,7 +22516,6 @@ class IPAddress
     public function __construct($ip)
     {
     }
-    /** @return IPAddress */
     public static function fromRequest()
     {
     }
@@ -22585,10 +22547,7 @@ class IPAddress
     public function sameSubnet($matchIp, $netMask4, $netMask6)
     {
     }
-    /**
-     * @param IPAddress $ip address object
-     * @return string
-     */
+    /** @return string */
     protected function asBinaryString(\Xmf\IPAddress $ip)
     {
     }
@@ -22751,7 +22710,6 @@ class Metagen
     public static function checkStopWords($key)
     {
     }
-    /** @return StopWords */
     protected static function stopWordsObject()
     {
     }
@@ -23236,7 +23194,6 @@ class Migrate
     protected $helper;
     /** @var string[] table names used by module */
     protected $moduleTables;
-    /** @var Tables */
     protected $tableHandler;
     /** @var string yaml definition file */
     protected $tableDefinitionFile;
@@ -23543,7 +23500,6 @@ class Tables
     }
     /**
      * @param string                 $table    table
-     * @param string|CriteriaElement $criteria string where clause or object criteria
      * @return bool true if no errors, false if errors encountered
      */
     public function delete($table, $criteria)
@@ -23561,7 +23517,6 @@ class Tables
     /**
      * @param string                 $table      table
      * @param array                  $columns    array of 'column'=>'value' entries
-     * @param string|CriteriaElement $criteria   string where clause or object criteria
      * @param boolean                $quoteValue true to quote values, false if caller handles quoting
      * @return boolean true if no errors, false if errors encountered
      */
@@ -23650,23 +23605,16 @@ class Tables
 namespace Xmf\Jwt {
 class JsonWebToken
 {
-    /** @var KeyAbstract */
     protected $key;
     /** @var string */
     protected $algorithm = 'HS256';
     /** @var array */
     protected $claims = array();
-    /**
-     * @param KeyAbstract $key       key for signing/validating
-     * @param string      $algorithm algorithm to use for signing/validating
-     */
+    /** @param string      $algorithm algorithm to use for signing/validating */
     public function __construct(\Xmf\Key\KeyAbstract $key, $algorithm = 'HS256')
     {
     }
-    /**
-     * @param string $algorithm algorithm to use for signing/validating
-     * @return JsonWebToken
-     */
+    /** @param string $algorithm algorithm to use for signing/validating */
     public function setAlgorithm($algorithm)
     {
     }
@@ -23689,11 +23637,7 @@ class JsonWebToken
 }
 class KeyFactory
 {
-    /**
-     * @param string           $keyName name of the key
-     * @param StorageInterface $storage key store to use, defaults to FileStorage
-     * @return Basic
-     */
+    /** @param string           $keyName name of the key */
     public static function build($keyName, ?\Xmf\Key\StorageInterface $storage = null)
     {
     }
@@ -23701,7 +23645,6 @@ class KeyFactory
 class TokenFactory
 {
     /**
-     * @param KeyAbstract|string $key              the key to use to sign the token, or name of key to build
      * @param array|\Traversable $payload          traversable set of claims, claim => value
      * @param int                $expirationOffset seconds from now that token will expire. If not specified,
      * @return string a token string returned from JsonWebToken::create()
@@ -23713,7 +23656,6 @@ class TokenFactory
 class TokenReader
 {
     /**
-     * @param KeyAbstract|string $key          the key to use to sign the token, or name of key to build
      * @param string             $token        the token string to validate and decode
      * @param array|\Traversable $assertClaims traversable set of claims, claim => value, to assert
      * @return \stdClass|false payload as stdClass, or false if token was invalid
@@ -23722,7 +23664,6 @@ class TokenReader
     {
     }
     /**
-     * @param KeyAbstract|string $key          the key to use to sign the token, or name of key to build
      * @param string             $cookieName   name of cookie that sources the token
      * @param array|\Traversable $assertClaims traversable set of claims, claim => value, to assert
      * @return \stdClass|false payload as stdClass, or false if token was invalid
@@ -23731,7 +23672,6 @@ class TokenReader
     {
     }
     /**
-     * @param KeyAbstract|string $key          the key to use to sign the token, or name of key to build
      * @param string             $attributeName name of cookie that sources the token
      * @param array|\Traversable $assertClaims  traversable set of claims, claim => value, to assert
      * @return \stdClass|false payload as stdClass, or false if token was invalid
@@ -23740,7 +23680,6 @@ class TokenReader
     {
     }
     /**
-     * @param KeyAbstract|string $key          the key to use to sign the token, or name of key to build
      * @param array|\Traversable $assertClaims traversable set of claims, claim => value, to assert
      * @param string             $headerName   name of header that sources the token
      * @return \stdClass|false payload as stdClass, or false if token was invalid
@@ -23859,14 +23798,10 @@ class FileStorage implements \Xmf\Key\StorageInterface
 }
 abstract class KeyAbstract
 {
-    /** @var StorageInterface */
     protected $storage;
     /** @var string */
     protected $name;
-    /**
-     * @param StorageInterface $storage key store
-     * @param string           $name    case-insensitive key name, allow only A-Z, 0-9, _ and -
-     */
+    /** @param string           $name    case-insensitive key name, allow only A-Z, 0-9, _ and - */
     public function __construct(\Xmf\Key\StorageInterface $storage, $name)
     {
     }
@@ -24088,7 +24023,6 @@ abstract class AbstractHelper
 {
     /** @var string module directory name */
     protected $dirname;
-    /** @var XoopsModule */
     protected $module;
     /** @var bool true if debug is enabled */
     protected $debug;
@@ -24128,7 +24062,6 @@ class Cache extends \Xmf\Module\Helper\AbstractHelper
 {
     /** @var string */
     protected $prefix;
-    /** @var XoopsCache */
     protected $cache;
     /** @return void */
     public function init()
@@ -24203,10 +24136,7 @@ abstract class GenericHelper extends \Xmf\Module\Helper\AbstractHelper
     public function getConfig($name = null, $default = null)
     {
     }
-    /**
-     * @param string $name name of handler to load
-     * @return bool|XoopsObjectHandler|XoopsPersistableObjectHandler
-     */
+    /** @param string $name name of handler to load */
     public function getHandler($name)
     {
     }

@@ -241,7 +241,7 @@ function usedLibraries(string $root): array
             continue;
         }
         $code = textFile($file->getPathname());
-        foreach (['Xoops\\ModuleTools\\' => ['xoops/moduletools', '^1.14'], 'Xoops\\Helpers\\' => ['xoops/helpers', '^1.2']] as $namespace => [$library, $version]) {
+        foreach (['Xoops\\ModuleTools' => ['xoops/moduletools', '^1.14'], 'Xoops\\Helpers' => ['xoops/helpers', '^1.2']] as $namespace => [$library, $version]) {
             if (str_contains($code, $namespace)) {
                 $found[$library] = $version;
             }

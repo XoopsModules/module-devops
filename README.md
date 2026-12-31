@@ -32,7 +32,7 @@ It does not replace trying your module in the browser. It cannot know whether a 
 
 ## What do I have to do?
 
-**Usually nothing.** We send you a pull request with the files. You merge it, and that is all.
+**Usually nothing.** We set up your module, try it and send you a pull request. You merge it, and that is all.
 
 If you want to do it yourself, you need PHP 8.4, [Composer](https://getcomposer.org/download/) and Git:
 
@@ -44,7 +44,7 @@ On Linux and macOS: `php bin/xoops-module.php setup ../mymodule`
 
 ## And every day?
 
-You work as before. GitHub does the checks when you push.
+You work as before. GitHub does the checks for every pull request, and when you push to the main branch of your module.
 
 If you want to know the result before you push, there are two commands in the folder of your module:
 

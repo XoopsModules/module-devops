@@ -27,6 +27,8 @@ final class StubBuilder
     /** @var array<string,true> classes that something is built on */
     private array $parents = [];
 
+    private bool $inNamespace = false;
+
     /** @param string|null $only take nothing but this class */
     public function add(string $file, ?string $only = null): void
     {
@@ -96,6 +98,7 @@ final class StubBuilder
 
     private function addDeclaration(Stmt\ClassLike|Stmt\Function_ $node, Node\Name $name): void
     {
+        $this->inNamespace = $name->slice(0, -1) !== null;
         if ($node instanceof Stmt\ClassLike) {
             $this->shortenClass($node);
         } else {
@@ -106,8 +109,8 @@ final class StubBuilder
         if (in_array($name->toLowerString(), ['xoops_gethandler', 'xoops_getmodulehandler'], true)) {
             $node->setDocComment(new Doc('/** @return mixed */'));
         }
-        // In 2.5 the methods are in the class below, and that is what modules get.
-        if ($name->toLowerString() === 'xoopsdatabase' && $node instanceof Stmt\ClassLike && ! $node->getMethod('query') instanceof Stmt\ClassMethod) {
+        // Most methods are in the class below, and that is what modules get.
+        if ($name->toLowerString() === 'xoopsdatabase' && $node instanceof Stmt\ClassLike && ! $node->getMethod('fetchArray') instanceof Stmt\ClassMethod) {
             $node->setDocComment(new Doc('/** @mixin \XoopsMySQLDatabase */'));
         }
         $namespace = $name->slice(0, -1);
@@ -154,6 +157,14 @@ final class StubBuilder
         $node->setAttribute('comments', []);
         if (! $doc instanceof \PhpParser\Comment\Doc || preg_match_all('/@(?:param|return|var|deprecated|property\S*|method|mixin|template\S*|extends|implements)\b[^\r\n]*/', $doc->getText(), $tags) < 1) {
             return;
+        }
+        if ($this->inNamespace) {
+            // The imports of the file are gone, so a short class name in a comment would mean another class.
+            $tags[0] = preg_grep('/^@\S+\s+\S*(?<![\\\\\w])[A-Z]/', $tags[0], PREG_GREP_INVERT);
+            if ($tags[0] === false || $tags[0] === []) {
+                return;
+            }
+            $tags[0] = array_values($tags[0]);
         }
         $tags = array_map(static fn (string $tag): string => rtrim(rtrim($tag, '*/ '), " \t"), $tags[0]);
         $node->setDocComment(new Doc(count($tags) === 1 ? '/** ' . $tags[0] . ' */' : "/**\n * " . implode("\n * ", $tags) . "\n */"));

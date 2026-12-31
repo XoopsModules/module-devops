@@ -9962,6 +9962,7 @@ class XoopsConfigOptionHandler extends \XoopsObjectHandler
     {
     }
 }
+/** @mixin \XoopsMySQLDatabase */
 abstract class XoopsDatabase
 {
     /** @var string */
@@ -20635,7 +20636,6 @@ class PHPMailer
     public $AuthType = '';
     /** @var array */
     protected $SMTPXClient = [];
-    /** @var OAuthTokenProvider */
     protected $oauth;
     /** @var int */
     public $Timeout = 300;
@@ -20681,7 +20681,6 @@ class PHPMailer
     public $XMailer = '';
     /** @var string|callable */
     public static $validator = 'php';
-    /** @var SMTP */
     protected $smtp;
     /** @var array */
     protected $to = [];
@@ -20826,7 +20825,6 @@ class PHPMailer
     {
     }
     /**
-     * @deprecated This method will be removed in the next major release of PHPMailer.
      * @param string $addrstr The address list string
      * @param bool|null $useimap Deprecated in PHPMailer 6.11.0.
      * @param string $charset The charset to use when decoding the address list string.
@@ -20924,11 +20922,9 @@ class PHPMailer
     protected function mailSend($header, $body)
     {
     }
-    /** @return SMTP */
     public function getSMTPInstance()
     {
     }
-    /** @return SMTP */
     public function setSMTPInstance(\PHPMailer\PHPMailer\SMTP $smtp)
     {
     }
@@ -21535,7 +21531,6 @@ class PHPMailer
     protected function doCallback($isSent, $to, $cc, $bcc, $subject, $body, $from, $extra)
     {
     }
-    /** @return OAuthTokenProvider */
     public function getOAuth()
     {
     }
@@ -21554,21 +21549,14 @@ class Data
     const SCOPE_ROOT = 8;
     const SCOPE_SMARTY = 16;
     const SCOPE_GLOBAL = 32;
-    /** @var Smarty */
     protected $smarty = null;
-    /** @var Variable[] */
     public $tpl_vars = array();
-    /** @var Data|null */
     public $parent = null;
     /** @var string[] */
     public $config_vars = array();
     /** @var int */
     protected $defaultScope = self::SCOPE_LOCAL;
-    /**
-     * @param Smarty|array $_parent parent template
-     * @param Smarty|Template $smarty global smarty instance
-     * @param string $name optional data block name
-     */
+    /** @param string $name optional data block name */
     public function __construct($_parent = null, $smarty = null, $name = null)
     {
     }
@@ -21577,7 +21565,6 @@ class Data
      * @param mixed $value the value to assign
      * @param boolean $nocache if true any output of this variable will be not cached
      * @param int $scope one of self::SCOPE_* constants
-     * @return Data current Data (or Smarty or \Smarty\Template) instance for
      */
     public function assign($tpl_var, $value = null, $nocache = false, $scope = null)
     {
@@ -21587,7 +21574,6 @@ class Data
      * @param mixed        $value   the value to append
      * @param bool         $merge   flag if array elements shall be merged
      * @param bool         $nocache if true any output of this variable will
-     * @return Data
      */
     public function append($tpl_var, $value = null, $merge = false, $nocache = false)
     {
@@ -21596,7 +21582,6 @@ class Data
      * @param string  $varName the global variable name
      * @param mixed   $value   the value to assign
      * @param boolean $nocache if true any output of this variable will be not cached
-     * @return Data
      * @deprecated since 5.0
      */
     public function assignGlobal($varName, $value = null, $nocache = false)
@@ -21624,14 +21609,12 @@ class Data
      * @param string $varName the name of the Smarty variable
      * @param bool $searchParents search also in parent data
      * @param bool $errorEnable
-     * @return Variable
      */
     public function getVariable($varName, $searchParents = true, $errorEnable = true)
     {
     }
     /**
      * @param $varName
-     * @param Variable $variableObject
      * @return void
      */
     public function setVariable($varName, \Smarty\Variable $variableObject)
@@ -21656,25 +21639,17 @@ class Data
     public function assignConfigVars($new_config_vars, array $sections = [])
     {
     }
-    /** @return Smarty */
     public function getSmarty()
     {
     }
-    /**
-     * @param string|array $tpl_var the template variable(s) to clear
-     * @return Data
-     */
+    /** @param string|array $tpl_var the template variable(s) to clear */
     public function clearAssign($tpl_var)
     {
     }
-    /** @return Data */
     public function clearAllAssign()
     {
     }
-    /**
-     * @param string|null $name variable name or null
-     * @return Data
-     */
+    /** @param string|null $name variable name or null */
     public function clearConfig($name = null)
     {
     }
@@ -21713,11 +21688,9 @@ class Data
     public function getDefaultScope(): int
     {
     }
-    /** @return Data|Smarty|null */
     public function getParent()
     {
     }
-    /** @param Data|Smarty|null $parent */
     public function setParent($parent): void
     {
     }
@@ -21853,14 +21826,10 @@ class Smarty extends \Smarty\TemplateBase
     public function addExtension(\Smarty\Extension\ExtensionInterface $extension)
     {
     }
-    /** @return array|ExtensionInterface[] */
     public function getExtensions(): array
     {
     }
-    /**
-     * @param ExtensionInterface[] $extensions
-     * @return void
-     */
+    /** @return void */
     public function setExtensions(array $extensions): void
     {
     }
@@ -22021,7 +21990,6 @@ class Smarty extends \Smarty\TemplateBase
      * @param mixed $cache_id cache id to be used with this template
      * @param mixed $compile_id compile id to be used with this template
      * @param null $parent next higher level of Smarty variables
-     * @return Template template object
      */
     public function createTemplate($template_name, $cache_id = null, $compile_id = null, $parent = null): \Smarty\Template
     {
@@ -22178,7 +22146,6 @@ class Smarty extends \Smarty\TemplateBase
     }
     /**
      * @param \Smarty\Template\Cached $cached
-     * @param Template $_template
      * @param string $content
      */
     public function cacheModifiedCheck(\Smarty\Template\Cached $cached, \Smarty\Template $_template, $content)
@@ -22198,7 +22165,6 @@ class Smarty extends \Smarty\TemplateBase
     }
     /**
      * @param string $source the content which shall be processed by the filters
-     * @param Template $template template object
      * @return string                   the filtered source
      */
     public function runPreFilters($source, \Smarty\Template $template)
@@ -22206,7 +22172,6 @@ class Smarty extends \Smarty\TemplateBase
     }
     /**
      * @param string $code the content which shall be processed by the filters
-     * @param Template $template template object
      * @return string                   the filtered code
      */
     public function runPostFilters($code, \Smarty\Template $template)
@@ -22214,7 +22179,6 @@ class Smarty extends \Smarty\TemplateBase
     }
     /**
      * @param string $content the content which shall be processed by the filters
-     * @param Template $template template object
      * @return string                   the filtered (modified) output
      */
     public function runOutputFilters($content, \Smarty\Template $template)
@@ -22281,7 +22245,6 @@ class Smarty extends \Smarty\TemplateBase
     }
     /**
      * @param string $name name of resource type
-     * @param Base $resource_handler
      * @return static
      * @deprecated since 5.0
      */
@@ -22331,11 +22294,9 @@ class Smarty extends \Smarty\TemplateBase
     public function setDefaultModifiers($modifiers)
     {
     }
-    /** @return Cacheresource\Base */
     public function getCacheResource(): \Smarty\Cacheresource\Base
     {
     }
-    /** @param Cacheresource\Base $cacheResource */
     public function setCacheResource(\Smarty\Cacheresource\Base $cacheResource): void
     {
     }
@@ -22365,13 +22326,11 @@ class Smarty extends \Smarty\TemplateBase
      * @param $cache_lifetime
      * @param bool $isConfig
      * @param array $data
-     * @return Template
      */
     public function doCreateTemplate($resource_name, $cache_id = null, $compile_id = null, $parent = null, $caching = null, $cache_lifetime = null, bool $isConfig = false, array $data = []): \Smarty\Template
     {
     }
     /**
-     * @param null|string|Template $template the resource handle of the template file or template
      * @param mixed $cache_id cache id to be used with this template
      * @param mixed $compile_id compile id to be used with this template
      * @return bool cache status
@@ -22453,11 +22412,7 @@ abstract class TemplateBase extends \Smarty\Data
     public function setCacheId($cache_id)
     {
     }
-    /**
-     * @param Data|null $parent next higher level of Smarty
-     * @param null $name optional data block name
-     * @return Data data object
-     */
+    /** @param null $name optional data block name */
     public function createData(?\Smarty\Data $parent = null, $name = null)
     {
     }
@@ -22465,7 +22420,6 @@ abstract class TemplateBase extends \Smarty\Data
     public function getDebugTemplate()
     {
     }
-    /** @return Debug */
     public function getDebug(): \Smarty\Debug
     {
     }
@@ -22556,25 +22510,13 @@ abstract class BasePlugin
     public function checkTimestamps()
     {
     }
-    /**
-     * @param Smarty $smarty smarty object
-     * @param string $type name of the resource
-     * @return BasePlugin Resource Handler
-     */
+    /** @param string $type name of the resource */
     public static function load(\Smarty\Smarty $smarty, $type)
     {
     }
-    /**
-     * @param Source $source source object
-     * @return string                 template source
-     */
+    /** @return string                 template source */
     abstract public function getContent(\Smarty\Template\Source $source);
-    /**
-     * @param Source $source source object
-     * @param Template|null $_template template object
-     */
     abstract public function populate(\Smarty\Template\Source $source, ?\Smarty\Template $_template = null);
-    /** @param Source $source source object */
     public function populateTimestamp(\Smarty\Template\Source $source)
     {
     }
@@ -22601,24 +22543,14 @@ abstract class CustomPlugin extends \Smarty\Resource\BasePlugin
     protected function fetchTimestamp($name)
     {
     }
-    /**
-     * @param Source $source source object
-     * @param Template|null $_template template object
-     */
     public function populate(\Smarty\Template\Source $source, ?\Smarty\Template $_template = null)
     {
     }
-    /**
-     * @param Source $source source object
-     * @return string                 template source
-     */
+    /** @return string                 template source */
     public function getContent(\Smarty\Template\Source $source)
     {
     }
-    /**
-     * @param Source $source source object
-     * @return string                 resource's basename
-     */
+    /** @return string                 resource's basename */
     public function getBasename(\Smarty\Template\Source $source)
     {
     }
@@ -22672,17 +22604,9 @@ class FilterInput
     public function cleanVar($source, $type = 'string')
     {
     }
-    /**
-     * @param String $source - input string to be 'cleaned'
-     * @return String $source - 'cleaned' version of input parameter
-     */
     protected function remove($source)
     {
     }
-    /**
-     * @param String $source - input string to be 'cleaned'
-     * @return String $source - 'cleaned' version of input parameter
-     */
     protected function filterTags($source)
     {
     }
@@ -22700,10 +22624,6 @@ class FilterInput
     protected function filterAttr($attrSet)
     {
     }
-    /**
-     * @param String $source string to decode
-     * @return String $source decoded
-     */
     protected function decode($source)
     {
     }
@@ -22925,16 +22845,13 @@ namespace Xoops\Diagnostics {
 interface Check
 {
     public function id(): string;
-    /** @return list<Finding> at least one finding; several when the check covers several subjects */
     public function run(\Xoops\Diagnostics\Context $context): array;
 }
 final class CheckRegistry
 {
-    /** @return list<Check> */
     public static function legacyBannerChecks(\Xoops\Diagnostics\Context $context): array
     {
     }
-    /** @return list<Check> */
     public static function all(\Xoops\Diagnostics\Context $context): array
     {
     }
@@ -22944,10 +22861,6 @@ final class Collector
     public function __construct(private readonly float $timeBudgetSeconds = 5.0)
     {
     }
-    /**
-     * @param list<Check> $checks
-     * @return list<Finding> in check order
-     */
     public function run(\Xoops\Diagnostics\Context $context, array $checks): array
     {
     }
@@ -22959,11 +22872,7 @@ final readonly class Context
 {
     public const RUNTIME_WEB = 'web';
     public const RUNTIME_CLI = 'cli';
-    /**
-     * @param array<string, string|int|float|bool|null> $config    allowlisted configuration values
-     * @param list<ModuleInfo>                          $modules
-     * @param list<LibraryInfo>                         $libraries
-     */
+    /** @param array<string, string|int|float|bool|null> $config    allowlisted configuration values */
     public function __construct(public string $runtime, public string $xoopsVersion, public string $rootPath, public string $libPath, public string $varPath, public string $siteUrl, public string $cookieDomain, public ?\Xoops\Diagnostics\RequestInfo $request, public array $config, public \Xoops\Diagnostics\Probe\FilesystemProbe $files, public \Xoops\Diagnostics\Probe\DatabaseProbe $db, public \Xoops\Diagnostics\Probe\PhpProbe $php, public array $modules, public array $libraries, public int $now)
     {
     }
@@ -22989,10 +22898,7 @@ final class ContextFactory
     public static function fromXoops(bool $full = true): \Xoops\Diagnostics\Context
     {
     }
-    /**
-     * @param iterable<object> $moduleObjects XoopsModule objects
-     * @return list<ModuleInfo>
-     */
+    /** @param iterable<object> $moduleObjects XoopsModule objects */
     public static function describeModules(iterable $moduleObjects, string $rootPath, \Xoops\Diagnostics\StaticModuleReader $reader): array
     {
     }
@@ -23011,7 +22917,6 @@ final readonly class Fact
 }
 final class FactCollector
 {
-    /** @return list<Fact> */
     public static function collect(\Xoops\Diagnostics\Context $context): array
     {
     }
@@ -23148,12 +23053,6 @@ final readonly class Snapshot
 {
     public const SCHEMA = 'xoops-support-snapshot';
     public const FORMAT_VERSION = 1;
-    /**
-     * @param list<Fact>        $facts
-     * @param list<Finding>     $findings  sorted by severity, then in check order
-     * @param list<ModuleInfo>  $modules
-     * @param list<LibraryInfo> $libraries
-     */
     public function __construct(public int $generatedAt, public string $runtime, public array $facts, public array $findings, public array $modules, public array $libraries)
     {
     }
@@ -23517,7 +23416,6 @@ final class SnapshotDiff
     /**
      * @param array<string, mixed> $before
      * @param array<string, mixed> $after
-     * @return list<Change> most significant first
      */
     public function compare(array $before, array $after): array
     {
@@ -23698,7 +23596,6 @@ final class JsonRenderer
 }
 final class LegacyBannerRenderer
 {
-    /** @param list<Finding> $findings in check order */
     public function render(array $findings): string
     {
     }
@@ -23716,7 +23613,6 @@ final class ReportLines
     public static function headline(\Xoops\Diagnostics\Snapshot $snapshot): array
     {
     }
-    /** @return list<Finding> everything except Passed */
     public static function attention(\Xoops\Diagnostics\Snapshot $snapshot): array
     {
     }

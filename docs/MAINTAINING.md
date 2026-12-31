@@ -53,6 +53,10 @@ php bin/devops.php --org=XoopsModules --all --dry-run > inventory.jsonl
 
 The pilots are listed in config/pilots.json. Fleet runs create fresh shallow clones under the printed temporary directory. They leave those copies for review, so plan disk space and clean up finished runs. The all-repository inventory uses the authenticated GitHub CLI and skips forks, archived and disabled repositories, configured exclusions, unsupported branches and trees without xoops_version.php. A manual review workflow provides a read-only Actions summary.
 
+### The first pull request for a module
+
+The `--pr` mode never runs code of a module, so its PHPStan lists are empty, and older findings turn the checks red. For the first pull request, clone the module, run `xoops-module.cmd` with "Set up", and open the pull request from there. Then the list is filled, and the result is known. Use `--pr` for later updates.
+
 ### First PHPStan baseline
 
 Run composer install in a trusted pilot checkout. Inspect composer analyse and composer analyse:tests before running composer analyse:baseline once. This initializes phpstan-baseline.neon and phpstan-tests-baseline.neon only if both still match the empty installer templates. Review and track the two files with the module. Run both analysis commands again. PHPStan compares messages, file paths and counts. New findings fail CI. Existing baselines are never refreshed by synchronization or CI. When maintaining a baseline, review removals and keep new defects out of it.
@@ -105,6 +109,7 @@ The organization/ directory is a separate starter tree for XoopsModules/.github.
 The files in `stubs` tell PHPStan which classes, functions and constants XOOPS has. Generate the file again from the full download, then raise RELEASE in bin/devops.php:
 
 ~~~sh
+composer install
 php bin/build-stubs.php 27x path/to/htdocs
 ~~~
 

@@ -22,6 +22,13 @@ $steps = [
     ['Formatting', 'cs:check', 8, 'composer fix does it for you'],
     ['Newer ways to write PHP', 'rector', 2, 'composer rector shows them'],
 ];
+// Tests of a module that run without PHPUnit, the same as on GitHub
+foreach (['calendar', 'gd-compat', 'upgrade-compat'] as $test) {
+    if (is_file($root . '/tests/' . $test . '.php')) {
+        $steps[] = ['tests/' . $test . '.php', escapeshellarg(PHP_BINARY) . ' tests/' . $test . '.php', 0, '', true];
+    }
+}
+chdir($root);
 $logs = $root . '/.build/check';
 if (! is_dir($logs)) {
     mkdir($logs, 0777, true);
@@ -30,11 +37,12 @@ echo "\n";
 $failed = [];
 foreach ($steps as $step) {
     list($name, $command, $suggestions, $hint) = $step;
+    $composerCommand = ! isset($step[4]);
     echo str_pad('  ' . $name . ' ', 34, '.') . ' ';
     $output = [];
     $code = 0;
-    exec('cd ' . escapeshellarg($root) . ' && ' . $composer . ' ' . $command . ' --no-interaction --no-ansi 2>&1', $output, $code);
-    file_put_contents($logs . '/' . str_replace(':', '-', explode(' ', $command)[0]) . '.txt', implode("\n", $output) . "\n");
+    exec(($composerCommand ? $composer . ' ' . $command . ' --no-interaction --no-ansi' : $command) . ' 2>&1', $output, $code);
+    file_put_contents($logs . '/' . preg_replace('/\W+/', '-', $composerCommand ? explode(' ', $command)[0] : $name) . '.txt', implode("\n", $output) . "\n");
     if ($code === 0) {
         echo "OK\n";
     } elseif ($suggestions !== 0 && $code === $suggestions) {
