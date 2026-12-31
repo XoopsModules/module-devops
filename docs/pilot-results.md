@@ -1,6 +1,6 @@
 # Module DevOps pilot | 2026-12-30
 
-The first round used five upstream branches in fresh clones. A second round applied the installer to four local module copies and tested a separate Tool Shed checkout. No database schema or remote repository was changed.
+The first round used five upstream branches in fresh clones. A second round applied the installer to four local module copies and tested a separate Tool Shed checkout. No database schema was changed. After both rounds, v1.2.0 was published and Tool Shed ran the shared workflow on GitHub (see below).
 
 ## Local 28x and 40x pilots
 
@@ -15,11 +15,15 @@ All four copies passed strict Composer validation, the module check, PHP syntax 
 
 The last two columns count existing findings recorded in PHPStan baselines. They remain open for review. The Volunteers tests check module metadata only. XMF Blog uses module-owned test doubles for user and module lookups.
 
-The 28x installer requests XMF ^1.8@beta and 40x requests ^2.0@alpha. Regression tests confirm that the generated module check rejects incorrect XOOPS and PHP minimums. The release marker contained XOOPS 2.8.0 or 4.0.0 and PHP 8.4 as appropriate. Hyphenated tags such as v1.0.0-Beta1 select the prerelease flag. GitHub-hosted execution and publication remain untested.
+The 28x installer requests XMF ^1.8@beta and 40x requests ^2.0@alpha. Regression tests confirm that the generated module check rejects incorrect XOOPS and PHP minimums. The release marker contained XOOPS 2.8.0 or 4.0.0 and PHP 8.4 as appropriate. Hyphenated tags such as v1.0.0-Beta1 select the prerelease flag. The first run on GitHub is described below. No module release has been published with the shared release workflow yet.
 
 ### Tool Shed transfer
 
 The separate checkout retained its original license. Its 52 transferred files matched the pilot byte for byte. A fresh Composer installation passed the same five tests and both PHPStan checks. These repeat runs are excluded from the table totals. PHP-CS-Fixer proposed edits in 12 files and Rector in six. Shared CI treats these proposals as warnings. The local archive test verified the toolshed/ directory, license, manifest and runtime assets, and checked that development files were excluded.
+
+## First run on GitHub
+
+The tags v1.2.0 and v1 were published on 2026-12-31. Tool Shed (branch 40x) then passed the shared CI workflow on GitHub: PHP 8.4, 8.5 and 8.6 and the quality job. The modules use the tag v1, so a reviewed fix in this repository reaches all of them. Pin a commit in workflowRef only when a module needs a fixed build.
 
 ## First round of upstream results
 
@@ -33,7 +37,7 @@ The separate checkout retained its original license. Its 52 transferred files ma
 
 The runtime checks parse all PHP files except tool-only configurations and dependency or cache directories. The legacy matrix includes PHP 7.4 and 8.0 through 8.6. The modern matrix includes PHP 8.2 through 8.6. Syntax checks alone do not exercise runtime behavior.
 
-All five branches passed strict Composer validation, generated PHPUnit layout tests and separate PHPStan checks on the PHPUnit directories. A second sync reported no file changes. Each archive passed integrity checks, contained the expected top-level directory and xoops_version.php, and excluded the checked development files. The workflows were parsed as YAML and tested locally where possible. GitHub-hosted CI, SonarCloud, release publication and PR creation were not run.
+All five branches passed strict Composer validation, generated PHPUnit layout tests and separate PHPStan checks on the PHPUnit directories. A second sync reported no file changes. Each archive passed integrity checks, contained the expected top-level directory and xoops_version.php, and excluded the checked development files. The workflows were parsed as YAML and tested locally where possible. GitHub-hosted CI, SonarCloud, release publication and PR creation were not run in this round.
 
 The strict module QA gate failed on all five in the first round. PHPStan counts include unresolved XOOPS symbols and limited stub coverage. Formatting and Rector counts are proposed changes, not applied fixes. No exceptions or baselines were generated to hide the results.
 
@@ -42,7 +46,7 @@ The strict module QA gate failed on all five in the first round. PHPStan counts 
 - extCal 25x declares PHP 7.1. Its manifest says 2.41.2, but the available migration file is extcal_2.40_migrate.yml. Verify the schema before changing its name or running migrations.
 - Both 27x manifests target XOOPS 2.8.0-Alpha1. Confirm that floor before selecting a configured integration runtime.
 - Soapbox master declares PHP 5.5 and XOOPS 2.5.9. Confirm the support policy before adopting the 25x Composer requirement.
-- The shared workflow v1 tag did not exist during the review. Publish the reviewed workflows before activating the callers. No live publication was attempted.
+- Done on 2026-12-31: the reviewed workflows are published with the tag v1.
 
 ## Working-copy checks
 

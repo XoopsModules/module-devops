@@ -7,6 +7,10 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+- Removed dependabot-auto-merge.yml. GitHub blocks its trigger on public repositories by default, and it
+  did not wait for the checks. Dependabot updates are reviewed and merged by hand.
+- Added the first run on GitHub to the pilot results.
+
 ## [1.2.0] - 2026-12-30
 
 - Use XMF 1.8 on 28x and XMF 2.0 on 40x. Check module minimums against the generated profile in CI.
