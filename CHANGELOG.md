@@ -11,6 +11,7 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
   which runs on PHP 8.2, too.
 - Dependabot no longer proposes a new major version of PHPUnit in the modules. It comes from here.
 - When Composer cannot get the tools, the set-up names the command that shows the reason.
+- Formatting: aligned `=` and `=>` stay as they are, and so do `!$x` and `! $x`. The short `fn()` has no space, as in PER.
 
 ## [1.3.0] - 2026-12-31
 

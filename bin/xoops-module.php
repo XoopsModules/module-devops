@@ -176,7 +176,7 @@ function fixModule(string $root): int
     if (tryCommand('composer fix', $root, true) === null) {
         return 1;
     }
-    say("\nDone. Only spaces, line breaks and the like changed. Look at the result in Git before you commit it.");
+    say("\nDone. Only spaces, line breaks, unused imports and the like changed. Look at the result in Git before you commit it.");
 
     return 0;
 }
