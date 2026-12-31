@@ -10,6 +10,8 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 - Removed dependabot-auto-merge.yml. GitHub blocks its trigger on public repositories by default, and it
   did not wait for the checks. Dependabot updates are reviewed and merged by hand.
 - Added the first run on GitHub to the pilot results.
+- Use the Automatic Analysis of SonarCloud instead of the CI scan for this repository. The CI scan stays
+  available for modules that want test coverage.
 
 ## [1.2.0] - 2026-12-30
 
