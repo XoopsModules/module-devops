@@ -15,7 +15,7 @@ admin/article.php
   213  Call to an undefined method Xoops\ModuleTools\Common\Resizer::resizeImage()
 ~~~
 
-This method exists only in an older version of the class. Uploading an image in the administration ended with an error page, but only with certain settings, so nobody had noticed. The check saw it at once.
+This method exists only in an older version of the class. Every time somebody uploaded an image in the administration, it ended with an error page. The check saw it at once.
 
 ## What do I get?
 
