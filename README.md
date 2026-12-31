@@ -89,7 +89,8 @@ composer audit
 - PHPStan reads English constant names without including language files. The supplied stub covers a subset of XOOPS. Check findings against the real core before changing module logic.
 - The reusable CI separates runtime checks from modern tooling. Runtime jobs run the standalone calendar, GD and upgrade scripts when present. Configured-site integration remains a separate local check.
 - The reusable release workflow checks the module directory, validates archive contents and attaches the ZIP on version tags. Modules with runtime Composer dependencies need their own dependency packaging step.
-- To enable optional SonarCloud, set sonar to true in the manifest and apply again. Check the generated project key and organization and configure SONAR_TOKEN. Coverage failures are visible.
+- SonarCloud scans the modules with its Automatic Analysis. It needs no token and no workflow. To limit the scan, add a .sonarcloud.properties file with plain folder names to the default branch.
+- Only a module that wants test coverage in SonarCloud needs the optional CI scan. First turn off Automatic Analysis for that project (Administration > Analysis Method), because SonarCloud refuses to run both. Then set sonar to true in the manifest, apply again, check the generated project key and organization, and configure SONAR_TOKEN.
 
 ## Organization defaults
 
