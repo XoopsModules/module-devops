@@ -86,7 +86,7 @@ final class StubBuilder
         }
         $name = $arguments[0]->value->value;
         $value = $arguments[1]->value;
-        if (preg_match('/^[A-Z][A-Z0-9_]+$/D', $name) === 1) {
+        if (preg_match('/^_?[A-Z][A-Z0-9_]+$/D', $name) === 1) {
             if ($value instanceof Node\Scalar\InterpolatedString || ! $value instanceof Node\Scalar && ! $value instanceof Node\Expr\ConstFetch) {
                 $call->args = [$arguments[0], new Node\Arg(new Node\Scalar\String_(''))]; // most of them are paths
             }
@@ -105,6 +105,10 @@ final class StubBuilder
         // They return the handler of any class. The declared base class would hide its methods.
         if (in_array($name->toLowerString(), ['xoops_gethandler', 'xoops_getmodulehandler'], true)) {
             $node->setDocComment(new Doc('/** @return mixed */'));
+        }
+        // In 2.5 the methods are in the class below, and that is what modules get.
+        if ($name->toLowerString() === 'xoopsdatabase' && $node instanceof Stmt\ClassLike && ! $node->getMethod('query') instanceof Stmt\ClassMethod) {
+            $node->setDocComment(new Doc('/** @mixin \XoopsMySQLDatabase */'));
         }
         $namespace = $name->slice(0, -1);
         $this->parts[$namespace === null ? '' : $namespace->toString()][($node instanceof Stmt\Function_ ? 'function ' : '') . strtolower($name->getLast())] ??= (new Standard())->prettyPrint([$node]);
@@ -187,6 +191,10 @@ function buildStubs(array $arguments): void
                 $builder->add($file);
             }
         }
+    }
+    // Constants only: the groups, and the texts of the administration that modules use, too
+    foreach ([$core . '/mainfile.dist.php', ...phpFiles($core . '/modules/system/language/english')] as $file) {
+        $builder->add($file);
     }
     $libraries = [...phpFiles($core . '/xoops_lib/vendor'), ...phpFiles($core . '/class/libraries/vendor')];
     // Newer profiles get XMF from Composer. The XMF of 2.5 is part of its core.

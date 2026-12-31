@@ -151,6 +151,12 @@ function composerDefaults(array $meta, array $profile): array
         $c['require-dev'][$library] = $version;
     }
     $s = &$c['scripts'];
+    // Name the files: an old phpstan.neon or phpunit.xml in the module would win otherwise.
+    $s['analyse'] = 'phpstan analyse --configuration=phpstan.neon.dist --memory-limit=512M';
+    $s['cs:check'] = 'php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --diff';
+    $s['cs:fix'] = 'php-cs-fixer fix --config=.php-cs-fixer.dist.php';
+    $s['test'] = 'phpunit --configuration=phpunit.xml.dist';
+    $s['test:unit'] = $s['test'] . ' --testsuite Unit';
     $s['analyse:tests'] = 'phpstan analyse --configuration=phpstan-tests.neon.dist --memory-limit=512M';
     $s['analyse:baseline'] = ['@php .xoops-ci/check.php baseline', $s['analyse:baseline'] . ' --allow-empty-baseline',
         'phpstan analyse --configuration=phpstan-tests.neon.dist --generate-baseline=phpstan-tests-baseline.neon --memory-limit=512M --allow-empty-baseline'];
@@ -160,7 +166,7 @@ function composerDefaults(array $meta, array $profile): array
     $s['lint'] = '@php .xoops-ci/check.php lint';
     $s['check:module'] = '@php .xoops-ci/check.php module';
     $s['test:integration'] = '@php .xoops-ci/integration.php';
-    $s['test:integration:suite'] = 'phpunit --testsuite Integration --fail-on-skipped --fail-on-empty-test-suite';
+    $s['test:integration:suite'] = $s['test'] . ' --testsuite Integration --fail-on-skipped --fail-on-empty-test-suite';
     $s['qa'] = ['@lint', '@check:module', '@cs:check', '@analyse', '@analyse:tests', '@rector', '@test:unit'];
 
     return $c;

@@ -51,6 +51,14 @@ function repositoryName(string $root): string
     return basename($root);
 }
 
+/** 25x, 27x, 28x or 40x */
+function moduleProfile(string $root): ?string
+{
+    $minimum = moduleMinimums(textFile($root . '/xoops_version.php'))['xoops'] ?? '';
+
+    return preg_match('/^(\d+)\.(\d+)/', $minimum, $parts) === 1 ? $parts[1] . $parts[2] . 'x' : null;
+}
+
 /** The branch that gets the changes. You may be working on another one, which then goes there as a pull request. */
 function targetBranch(string $root): string
 {
@@ -63,9 +71,21 @@ function targetBranch(string $root): string
         basename((string) tryCommand('git symbolic-ref refs/remotes/origin/HEAD', $root)),
     ];
     foreach ($candidates as $branch) {
-        if (isset($known[$branch])) {
-            return $branch;
+        if (! isset($known[$branch])) {
+            continue;
         }
+        // Your copy may still say "master" where the organization has "25x" by now.
+        $profile = moduleProfile($root);
+        if (in_array($branch, ['main', 'master'], true) && $profile !== null) {
+            $heads = tryCommand('git ls-remote --heads https://github.com/XoopsModules/' . escapeshellarg(repositoryName($root)) . '.git', $root) ?? '';
+            if (! str_contains($heads, 'refs/heads/' . $branch) && str_contains($heads, 'refs/heads/' . $profile)) {
+                say("On GitHub the branch for this version is called $profile, so the checks are set up for $profile.");
+
+                return $profile;
+            }
+        }
+
+        return $branch;
     }
 
     throw new RuntimeException('Please switch to the branch that gets the changes. It has one of these names: ' . implode(', ', array_keys($known)) . '.');
