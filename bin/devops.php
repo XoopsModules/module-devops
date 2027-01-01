@@ -231,21 +231,29 @@ function moduleLayout(string $root, array $mapping, string $name): array
     return [is_dir($root . '/class') ? 'class' : 'src', 'XoopsModules\\' . ucfirst($name)];
 }
 
-/**
- * @return array<string,string>
- */
-function usedLibraries(string $root): array
+/** @return Generator<string> the PHP code of the module, file by file */
+function moduleCode(string $root): Generator
 {
-    $found = [];
     $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
         new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
         static fn(SplFileInfo $file): bool => ! $file->isLink() && ! in_array($file->getFilename(), ['.git', '.build', 'vendor', 'node_modules', 'stubs'], true)
     ));
     foreach ($files as $file) {
-        if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
-            continue;
+        if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
+            yield textFile($file->getPathname());
         }
-        $code = textFile($file->getPathname());
+    }
+}
+
+/**
+ * The libraries of the core that the module uses, with the version for Composer.
+ *
+ * @return array<string,string>
+ */
+function usedLibraries(string $root): array
+{
+    $found = [];
+    foreach (moduleCode($root) as $code) {
         foreach (['Xoops\\ModuleTools' => ['xoops/moduletools', '^1.14'], 'Xoops\\Helpers' => ['xoops/helpers', '^1.2']] as $namespace => [$library, $version]) {
             if (str_contains($code, $namespace)) {
                 $found[$library] = $version;
@@ -333,6 +341,15 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
             $files['phpunit.xml.dist'] = str_replace('<directory>tests/Unit</directory>', '<directory>tests/Unit</directory>' . "\n            <file>tests/" . basename($test) . '</file>', $files['phpunit.xml.dist']);
         }
     }
+    $scrutinizer = is_file($root . '/.scrutinizer.yml') ? textFile($root . '/.scrutinizer.yml') : '';
+    $ours = isset($prior['files']['.scrutinizer.yml']);
+    $replace = ! $ours && $scrutinizer !== '' && isOldScrutinizer($scrutinizer);
+    if ($ours || $replace || $scrutinizer === '') {
+        $files['.scrutinizer.yml'] = scrutinizerFile($root, $id, $major . '.' . $minor, $scrutinizer);
+    }
+    if ($replace) {
+        $warnings[] = "Removed the old settings in .scrutinizer.yml, the new ones fit the branch $id";
+    }
     $conflicts = $changes = [];
     $meta['files'] = [];
     $meta['composer'] = [];
@@ -390,7 +407,7 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     foreach ($files as $path => $body) {
         $old = is_file($root . '/' . $path) ? textFile($root . '/' . $path) : null;
         if ($old !== $body) {
-            if ($old !== null && hash('sha256', $old) !== ($prior['files'][$path] ?? null)) {
+            if ($old !== null && hash('sha256', $old) !== ($prior['files'][$path] ?? null) && (! $replace || $path !== '.scrutinizer.yml')) {
                 $conflicts[] = $path;
             }
             $changes[$path] = $body;
@@ -418,6 +435,57 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     }
 
     return [$id, $warnings, $conflicts, $changes];
+}
+
+/** A file for the first engine of Scrutinizer, or one that reads a XOOPS from a repository that has moved. */
+function isOldScrutinizer(string $text): bool
+{
+    return preg_match('~github\.com/(?:XOOPS/XoopsCore|XoopsX/legacy)~i', $text) === 1 || preg_match('/^build:/m', $text) !== 1;
+}
+
+/**
+ * The settings for Scrutinizer: it reads the XOOPS of this branch, but checks only the module.
+ *
+ * @param string $old the file that the module has now: other modules that it reads stay
+ */
+function scrutinizerFile(string $root, string $id, string $php, string $old): string
+{
+    $modules = [];
+    preg_match_all('~git clone\b[^\n]*https://github\.com/([\w.-]+/([\w.-]+?))(?:\.git)?(?:\s|$)~', $old, $found, PREG_SET_ORDER);
+    foreach ($found as [, $repository, $name]) {
+        // Nearly every old file reads the module Tag, only few modules use it.
+        if (preg_match('~^(?:xoops|XoopsCore\w*|legacy|tag)$~i', $name) !== 1) {
+            $modules[$name] = $repository;
+        }
+    }
+    foreach (moduleCode($root) as $code) {
+        if (preg_match('~XoopsModules\\\\+Tag\b|modules/tag/~', $code) === 1) {
+            $modules['tag'] = 'XoopsModules/tag';
+
+            break;
+        }
+    }
+    ksort($modules);
+    $steps = $id === '40x'
+        ? ['mkdir xoops-core', 'cp stubs/xoops.stub xoops-core/xoops.php']
+        : ['git clone --depth=1 --branch ' . $id[0] . '.' . $id[1] . '.x https://github.com/XOOPS/xoops xoops-core'];
+    $paths = ['xoops-core/*'];
+    foreach ($modules as $name => $repository) {
+        $steps[] = 'git clone --depth=1 https://github.com/' . $repository . ' ' . $name;
+        $paths[] = $name . '/*';
+    }
+    if (in_array($id, ['28x', '40x'], true)) {
+        // These branches get XMF from Composer, in 2.5 and 2.7 it is part of the repository.
+        $steps[] = 'composer update --no-interaction --no-progress --no-scripts --no-plugins';
+        $paths[] = 'vendor/*';
+    }
+
+    return str_replace(
+        ['PROFILE', 'IMAGE', 'PHP_VERSION', "          - STEPS\n", "    - PATHS\n"],
+        // PHP 7.4 and 8.0 do not go with the OpenSSL 3 of the newer image.
+        [$id, version_compare($php, '8.1', '<') ? 'default-bionic' : 'default-jammy', $php, '          - ' . implode("\n          - ", $steps) . "\n", '    - ' . implode("\n    - ", $paths) . "\n"],
+        textFile(BASE . '/common/scrutinizer.yml')
+    );
 }
 
 /** Rules that came with old templates and that nobody wrote for this module. */
@@ -448,7 +516,8 @@ function cleanUp(string $root, string $version): array
         $files['phpstan.neon'] = [null, 'Removed phpstan.neon, it only pointed to a file outside of the module'];
     }
     $readme = is_file($root . '/README.md') ? textFile($root . '/README.md') : '';
-    $new = (string) preg_replace('~\[!\[[^\]]*\]\([^)]*codeclimate\.com[^)]*\)\]\([^)]*\)[ \t]*\n?~i', '', $readme);
+    // The picture often comes from shields.io, then only the link leads to Code Climate.
+    $new = (string) preg_replace('~\[!\[[^\]]*\]\((?:[^)]*codeclimate[^)]*\)\]\([^)]*|[^)]*\)\]\([^)]*codeclimate\.com[^)]*)\)[ \t]*\n?~i', '', $readme);
     if ($new !== '' && $new !== $readme) {
         $files['README.md'] = [$new, 'Removed the badge of Code Climate from README.md'];
     }

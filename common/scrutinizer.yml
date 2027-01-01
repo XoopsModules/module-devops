@@ -1,0 +1,22 @@
+# Settings for https://scrutinizer-ci.com, made by module-devops for the branch PROFILE.
+# XOOPS is only read, so that its classes are known. The findings are about this module.
+build:
+  image: IMAGE
+  environment:
+    php: "PHP_VERSION"
+  nodes:
+    analysis:
+      project_setup:
+        override: true
+      dependencies:
+        override:
+          - STEPS
+      tests:
+        override:
+          - php-scrutinizer-run --enable-security-analysis
+filter:
+  excluded_paths:
+    - tests/*
+    - stubs/*
+  dependency_paths:
+    - PATHS

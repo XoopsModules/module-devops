@@ -115,8 +115,9 @@ $write([
     'xoops_version.php' => "<?php\n\$modversion['version'] = '1.0.0';\n\$modversion['min_xoops'] = '2.7.0';\n\$modversion['min_php'] = '8.2';\n\$modversion['license'] = 'GNU GPL 2.0 or later';\n",
     '.gitignore' => "# no backup files, editor temp\r\n*~\r\n.idea/\r\n",
     '.gitattributes' => "# Auto detect text files and perform LF normalization\n* text=auto\n*.pdf\t diff=astextplain\n/mine export-ignore\n",
+    '.scrutinizer.yml' => "build:\n  nodes:\n    analysis:\n      dependencies:\n        after:\n          - git clone --depth=1 https://github.com/XOOPS/XoopsCore25\n          - git clone --depth=1 https://github.com/mambax7/tag\n          - git clone https://github.com/tad0616/tadtools.git\n",
     '.codeclimate.yml' => 'x', 'phpstan.neon' => "includes:\n    - ../../phpstan.neon\n",
-    'README.md' => "# Demo\n[![Badge](https://codeclimate.com/github/x/badges/gpa.svg)](https://codeclimate.com/github/x)\n[![Own](https://example.org/a.svg)](https://example.org)\nText\n",
+    'README.md' => "# Demo\n[![Badge](https://codeclimate.com/github/x/badges/gpa.svg)](https://codeclimate.com/github/x)\n[![Climate](https://img.shields.io/codeclimate/maintainability/x.svg?style=flat)](https://codeclimate.com/github/x)\n[![Score](https://example.org/s.svg)](https://codeclimate.com/github/x)\n[![Own](https://example.org/a.svg)](https://example.org)\nText\n",
     '00/secret.txt' => 'x', 'assets/01/picture.txt' => 'x',
 ]);
 runCommand(['git', 'init', '-q'], $root);
@@ -127,6 +128,16 @@ applyPlan($root, $changes);
 checkPilot(str_starts_with(textFile($root . '/.gitignore'), "# BEGIN xoops-devops\n") && str_contains(textFile($root . '/.gitignore'), "\n00/\n01/\n02/\n") && ! str_contains(textFile($root . '/.gitignore'), 'editor temp'), 'Old ignore rules');
 checkPilot(str_contains(textFile($root . '/.gitattributes'), "/mine export-ignore\n") && str_contains(textFile($root . '/.gitattributes'), 'BEGIN xoops-devops'), 'Own rule lost');
 checkPilot(! is_file($root . '/.codeclimate.yml') && ! is_file($root . '/phpstan.neon'), 'Old file stayed');
+$scrutinizer = textFile($root . '/.scrutinizer.yml');
+checkPilot(str_contains($scrutinizer, '--branch 2.7.x https://github.com/XOOPS/xoops xoops-core') && str_contains($scrutinizer, 'php: "8.2"') && str_contains($scrutinizer, "tad0616/tadtools tadtools\n") && str_contains($scrutinizer, "    - tadtools/*\n") && ! str_contains($scrutinizer, 'tag') && ! str_contains($scrutinizer, 'XoopsCore25'), 'Scrutinizer of 27x');
+foreach (['25x' => ['--branch 2.5.x', '7.4', false], '28x' => ['--branch 2.8.x', '8.4', true], '40x' => ['cp stubs/xoops.stub', '8.4', true]] as $id => [$core, $php, $composer]) {
+    $text = scrutinizerFile($root, $id, $php, '');
+    checkPilot(str_contains($text, $id === '25x' ? 'default-bionic' : 'default-jammy') && str_contains($text, $core) && str_contains($text, 'php: "' . $php . '"') && str_contains($text, 'composer update') === $composer && ! str_contains($text, 'STEPS') && ! str_contains($text, 'PATHS'), 'Scrutinizer of ' . $id);
+}
+file_put_contents($root . '/tag.php', "<?php\nuse XoopsModules\\Tag\\Helper;\n");
+checkPilot(str_contains(scrutinizerFile($root, '27x', '8.2', ''), 'XoopsModules/tag tag'), 'Module Tag for Scrutinizer');
+unlink($root . '/tag.php');
+checkPilot(isOldScrutinizer("checks:\n    php: true\n") && ! isOldScrutinizer("build:\n  nodes: {}\n"), 'Old Scrutinizer file');
 checkPilot(textFile($root . '/README.md') === "# Demo\n[![Own](https://example.org/a.svg)](https://example.org)\nText\n", 'Badge in README');
 checkPilot(str_contains(textFile($root . '/LICENSE'), 'GNU GENERAL PUBLIC LICENSE'), 'LICENSE missing');
 checkPilot(str_contains(implode("\n", $warnings), 'for example 00/secret.txt'), 'Private folder not named');
