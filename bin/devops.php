@@ -94,7 +94,7 @@ function generatedFiles(array $meta, array $profile): array
             // The set-up switches this on for a module that has a type everywhere. In the tests it is always off.
             $percent = $meta['allTypes'] === true && $config === 'phpstan.neon.dist' ? 100 : 0;
             $types = implode('', array_map(static fn(string $kind): string => "        $kind: $percent\n", ['return', 'param', 'property', 'constant']));
-            $files[$config] = str_replace("    level: 8\n", "    level: 8\n    # Percent of the places with a type in the code. A type in a comment does not count.\n    type_coverage:\n" . $types, $files[$config]);
+            $files[$config] = str_replace("    level: 8\n", "    level: 8\n    # Percent of the places with a type in the code. A type in a comment does not count, and tests do not need one.\n    type_coverage:\n" . $types, $files[$config]);
         }
     }
     if ($id === '25x') {

@@ -280,8 +280,11 @@ function hasAllTypes(string $root): bool
         }
     }
     $list = $root . '/.build/types-baseline.neon';
-    file_put_contents($root . '/.build/types.neon', "includes:\n    - ../phpstan.neon.dist\nparameters:\n    type_coverage:\n"
-        . "        return: 100\n        param: 100\n        property: 100\n        constant: 100\n");
+    $settings = "includes:\n    - ../phpstan.neon.dist\nparameters:\n    type_coverage:\n"
+        . "        return: 100\n        param: 100\n        property: 100\n        constant: 100\n";
+    if (file_put_contents($root . '/.build/types.neon', $settings) !== strlen($settings)) {
+        throw new RuntimeException('Cannot write to the folder .build');
+    }
     $done = tryCommand(escapeshellarg(PHP_BINARY) . ' vendor/bin/phpstan analyse --configuration=.build/types.neon --generate-baseline=.build/types-baseline.neon --allow-empty-baseline --memory-limit=512M --no-progress', $root);
     if ($done === null || ! is_file($list)) {
         say('That did not work, so the rule for types stays off. The check below shows if there is a problem.');
