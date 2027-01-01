@@ -56,6 +56,8 @@ The installer requests XMF `^1.6` for `27x`, `^1.8@beta` for `28x` and `^2.0@alp
 
 PHPStan runs at level 5 without the strict rules for `25x` and `27x`, and at level 8 with them for `28x` and `40x`.
 
+Modules for `28x` and `40x` also get [type-coverage](https://github.com/TomasVotruba/type-coverage). The easy set-up looks if every parameter, return value, property and constant has a type in the code. If so, it writes `"allTypes": true` into `.xoops-devops.json`, and from then on the check reports a missing one. Other modules do not get this rule until their types are complete: add them, then choose "Set up" again.
+
 A higher `min_php` raises the starting version. For example, wgArticle on `main` declares XOOPS 2.7.4 and PHP 8.4. It receives the `27x` profile and checks PHP 8.4, 8.5 and 8.6.
 
 If automatic selection fails, check the literal minimums first. For a deliberate exception, add an explicit option such as `--profile=27x` to the installer commands. A shared exception belongs in [config/overrides.json](../config/overrides.json). A profile cannot make incompatible application code run on an older core.

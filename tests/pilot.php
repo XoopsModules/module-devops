@@ -42,6 +42,12 @@ foreach (['master' => '40x', 'main' => '27x', '25x' => '25x', '27x' => '27x', '2
     checkPilot(str_contains($files['.github/workflows/ci.yml'], "branches: ['$branch']"), 'Wrong trigger');
     $strict = in_array($id, ['28x', '40x'], true);
     checkPilot(str_contains($files['phpstan.neon.dist'], 'level: 8') === $strict && str_contains($files['phpstan.neon.dist'], 'allRules: false') !== $strict, 'Wrong PHPStan rules');
+    checkPilot(str_contains($files['phpstan.neon.dist'], "type_coverage:\n        return: 0\n") === $strict && str_contains($files['composer.json'], 'type-coverage') === $strict, 'Types measured in the wrong branch');
+    $all = readJson(BASE . "/profiles/$id/profile.json");
+    $meta = ['allTypes' => true] + json_decode((string) $files['.xoops-devops.json'], true, 512, JSON_THROW_ON_ERROR);
+    /** @var array{php:string,xoops:string,matrix:list<string>} $all */
+    $typed = generatedFiles($meta, $all);
+    checkPilot(str_contains($typed['phpstan.neon.dist'], 'return: 100') === $strict && ! str_contains($typed['phpstan-tests.neon.dist'], 'return: 100'), 'Rule for types');
     checkPilot(! isset($files['.github/workflows/release-tar-gz.yml']), 'Distributed central workflow');
     applyPlan($root, $files);
     $composer = readJson($root . '/composer.json');

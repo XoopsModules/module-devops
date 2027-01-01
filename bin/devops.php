@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 const BASE = __DIR__ . '/..';
 require_once BASE . '/common/requirements.php';
-const RELEASE = '1.4.1';
+const RELEASE = '1.5.0';
 
 /**
  * @return array<mixed>
@@ -90,6 +90,11 @@ function generatedFiles(array $meta, array $profile): array
         if (in_array($id, ['25x', '27x'], true)) {
             // Modules with a history: only real mistakes, no questions of style such as == or empty().
             $files[$config] = str_replace('    level: 8', "    level: 5\n    strictRules:\n        allRules: false", $files[$config]);
+        } else {
+            // The set-up switches this on for a module that has a type everywhere. In the tests it is always off.
+            $percent = $meta['allTypes'] === true && $config === 'phpstan.neon.dist' ? 100 : 0;
+            $types = implode('', array_map(static fn(string $kind): string => "        $kind: $percent\n", ['return', 'param', 'property', 'constant']));
+            $files[$config] = str_replace("    level: 8\n", "    level: 8\n    # Percent of the places with a type in the code. A type in a comment does not count.\n    type_coverage:\n" . $types, $files[$config]);
         }
     }
     if ($id === '25x') {
@@ -149,6 +154,9 @@ function composerDefaults(array $meta, array $profile): array
     // PHPUnit 13 needs PHP 8.4. Modules for older versions stay on 11, which runs on 8.2, too.
     if ($meta['phpVersion'] >= 80400) {
         $c['require-dev']['phpunit/phpunit'] = '^13.5';
+    }
+    if (in_array($meta['profile'], ['28x', '40x'], true)) {
+        $c['require-dev']['tomasvotruba/type-coverage'] = '^2.5';
     }
     $xmf = ['27x' => '^1.6', '28x' => '^1.8@beta', '40x' => '^2.0@alpha'][$meta['profile']] ?? null;
     if ($xmf !== null) {
@@ -311,7 +319,7 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
         }
     }
     [$source, $namespace] = moduleLayout($root, $composer['autoload']['psr-4'] ?? [], $name);
-    $meta = $prior + ['module' => $name, 'workflowRef' => 'v1', 'sonar' => false];
+    $meta = $prior + ['module' => $name, 'workflowRef' => 'v1', 'sonar' => false, 'allTypes' => false];
     $meta['namespace'] = $namespace;
     if (1 !== preg_match('/^[a-zA-Z0-9_-]+$/D', (string) $name) || 1 !== preg_match('/^[a-zA-Z0-9_.-]+$/D', $repo)
         || 1 !== preg_match('~^[a-zA-Z_]\w*(?:\\\\[a-zA-Z_]\w*)*$~D', $meta['namespace']) || 1 !== preg_match('/^(?:v\d+|[a-f0-9]{40})$/D', (string) $meta['workflowRef'])) {

@@ -242,6 +242,10 @@ function setUpModule(string $root, bool $yes): int
     if ($changes !== [] || needsTools($root, 'phpstan')) {
         installTools($root);
     }
+    if (in_array($profile, ['28x', '40x'], true) && $manifest['allTypes'] !== true && hasAllTypes($root)) {
+        file_put_contents($root . '/.xoops-devops.json', encodeJson(array_merge($manifest, ['allTypes' => true])));
+        applyPlan($root, plan($root, $branch, $repository, null)[3]);
+    }
     rememberOldFindings($root);
     $result = checkModule($root);
     say($result === 0
@@ -249,6 +253,33 @@ function setUpModule(string $root, bool $yes): int
         : "\nThe files are in place. Fix the points above, then commit and push. GitHub would show the same.");
 
     return $result;
+}
+
+/**
+ * Is there a type at every function, property and constant? Then it stays that way from now on.
+ * Other modules do not get the rule: its messages contain totals, so they cannot go on the list of older findings.
+ */
+function hasAllTypes(string $root): bool
+{
+    say('Looking if the code has types everywhere ...');
+    $list = $root . '/.build/types-baseline.neon';
+    file_put_contents($root . '/.build/types.neon', "includes:\n    - ../phpstan.neon.dist\nparameters:\n    type_coverage:\n"
+        . "        return: 100\n        param: 100\n        property: 100\n        constant: 100\n");
+    file_put_contents($list, '');
+    $done = tryCommand(escapeshellarg(PHP_BINARY) . ' vendor/bin/phpstan analyse --configuration=.build/types.neon --generate-baseline=.build/types-baseline.neon --allow-empty-baseline --memory-limit=512M --no-progress', $root);
+    if ($done === null || textFile($list) === '') {
+        // The check that follows shows the problem.
+        return false;
+    }
+    preg_match_all('~possible (\w+) types, only \d+ ~', textFile($list), $found);
+    if ($found[1] === []) {
+        say('Yes. From now on the check tells you when one is missing.');
+
+        return true;
+    }
+    say('Not yet, some are missing (' . implode(', ', array_unique($found[1])) . '). That is fine. When they are complete, choose "Set up" again, and the check keeps them complete.');
+
+    return false;
 }
 
 /** Old modules have old findings. They go on a list once, so that only new ones stop you. */

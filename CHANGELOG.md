@@ -5,6 +5,11 @@ All notable changes to this module are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Modules for `28x` and `40x`: when every parameter, return value, property and constant has a type, the check keeps it that
+  way. The set-up finds out by itself. Modules with missing types, and all modules for `25x` and `27x`, work as before.
+
 ## [1.4.1] - 2027-01-01
 
 - Dependabot really leaves PHPUnit alone now. The rule of 1.4.0 had no effect in modules without a `composer.lock`.
