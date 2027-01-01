@@ -9,6 +9,7 @@ and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 - Modules for `28x` and `40x`: when every parameter, return value, property and constant has a type, the check keeps it that
   way. The set-up finds out by itself. Modules with missing types, and all modules for `25x` and `27x`, work as before.
+- The set-up says so when PHP is too old for the tools: PHPUnit 13 needs PHP 8.4.1, PHP 8.4.0 is not enough.
 
 ## [1.4.1] - 2027-01-01
 

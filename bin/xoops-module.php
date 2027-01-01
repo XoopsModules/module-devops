@@ -114,7 +114,8 @@ function needsComposer(string $root, int $phpVersion): void
     if (tryCommand('composer --version', $root) === null) {
         throw new RuntimeException('Composer is missing. Get it from https://getcomposer.org/download/ and start again.');
     }
-    if (PHP_VERSION_ID < max(80200, $phpVersion)) {
+    // PHPUnit 13 does not accept the very first PHP 8.4.
+    if (PHP_VERSION_ID < max(80200, $phpVersion) || ($phpVersion >= 80400 && PHP_VERSION_ID < 80401)) {
         throw new RuntimeException('This module needs a newer PHP than ' . PHP_VERSION . ' for its checks.');
     }
 }
