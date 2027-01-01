@@ -5,7 +5,7 @@ All notable changes to this module are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-31
 
 - Modules for PHP 8.4 and newer (`28x`, `40x`, and others that need it) use PHPUnit 13. The others stay on PHPUnit 11,
   which runs on PHP 8.2, too.
