@@ -131,11 +131,12 @@ checkPilot(! is_file($root . '/.codeclimate.yml') && ! is_file($root . '/phpstan
 $scrutinizer = textFile($root . '/.scrutinizer.yml');
 checkPilot(str_contains($scrutinizer, '--branch 2.7.x https://github.com/XOOPS/xoops xoops-core') && str_contains($scrutinizer, 'php: "8.2"') && str_contains($scrutinizer, "tad0616/tadtools tadtools\n") && str_contains($scrutinizer, "    - tadtools/*\n") && ! str_contains($scrutinizer, 'tag') && ! str_contains($scrutinizer, 'XoopsCore25'), 'Scrutinizer of 27x');
 foreach (['25x' => ['--branch 2.5.x', '7.4', false], '28x' => ['--branch 2.8.x', '8.4', true], '40x' => ['cp stubs/xoops.stub', '8.4', true]] as $id => [$core, $php, $composer]) {
-    $text = scrutinizerFile($root, $id, $php, '');
+    $text = scrutinizerFile($root, $id, $php, '', 'demo');
     checkPilot(str_contains($text, $id === '25x' ? 'default-bionic' : 'default-jammy') && str_contains($text, $core) && str_contains($text, 'php: "' . $php . '"') && str_contains($text, 'composer update') === $composer && ! str_contains($text, 'STEPS') && ! str_contains($text, 'PATHS'), 'Scrutinizer of ' . $id);
 }
 file_put_contents($root . '/tag.php', "<?php\nuse XoopsModules\\Tag\\Helper;\n");
-checkPilot(str_contains(scrutinizerFile($root, '27x', '8.2', ''), 'XoopsModules/tag tag'), 'Module Tag for Scrutinizer');
+checkPilot(str_contains(scrutinizerFile($root, '27x', '8.2', '', 'demo'), 'XoopsModules/tag tag'), 'Module Tag for Scrutinizer');
+checkPilot(! str_contains(scrutinizerFile($root, '27x', '8.2', '', 'tag'), 'XoopsModules/tag'), 'Module Tag reads itself');
 unlink($root . '/tag.php');
 checkPilot(isOldScrutinizer("checks:\n    php: true\n") && ! isOldScrutinizer("build:\n  nodes: {}\n"), 'Old Scrutinizer file');
 checkPilot(textFile($root . '/README.md') === "# Demo\n[![Own](https://example.org/a.svg)](https://example.org)\nText\n", 'Badge in README');

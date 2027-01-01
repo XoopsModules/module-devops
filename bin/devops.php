@@ -345,7 +345,7 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     $ours = isset($prior['files']['.scrutinizer.yml']);
     $replace = ! $ours && $scrutinizer !== '' && isOldScrutinizer($scrutinizer);
     if ($ours || $replace || $scrutinizer === '') {
-        $files['.scrutinizer.yml'] = scrutinizerFile($root, $id, $major . '.' . $minor, $scrutinizer);
+        $files['.scrutinizer.yml'] = scrutinizerFile($root, $id, $major . '.' . $minor, $scrutinizer, $name);
     }
     if ($replace) {
         $warnings[] = "Removed the old settings in .scrutinizer.yml, the new ones fit the branch $id";
@@ -448,7 +448,7 @@ function isOldScrutinizer(string $text): bool
  *
  * @param string $old the file that the module has now: other modules that it reads stay
  */
-function scrutinizerFile(string $root, string $id, string $php, string $old): string
+function scrutinizerFile(string $root, string $id, string $php, string $old, string $module): string
 {
     $modules = [];
     preg_match_all('~git clone\b[^\n]*https://github\.com/([\w.-]+/([\w.-]+?))(?:\.git)?(?:\s|$)~', $old, $found, PREG_SET_ORDER);
@@ -465,6 +465,8 @@ function scrutinizerFile(string $root, string $id, string $php, string $old): st
             break;
         }
     }
+    // A module does not have to read itself.
+    unset($modules[$module]);
     ksort($modules);
     $steps = $id === '40x'
         ? ['mkdir xoops-core', 'cp stubs/xoops.stub xoops-core/xoops.php']
