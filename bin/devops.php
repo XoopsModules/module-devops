@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 const BASE = __DIR__ . '/..';
 require_once BASE . '/common/requirements.php';
-const RELEASE = '1.4.0';
+const RELEASE = '1.4.1';
 
 /**
  * @return array<mixed>

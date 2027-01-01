@@ -22,10 +22,10 @@ updates:
           - "xoops/rector-xoops"
           - "friendsofphp/*"
           - "phpunit/*"
-    # The major version comes from module-devops, because it has to fit the PHP versions of the branch.
+    # The version comes from module-devops, because it has to fit the PHP versions of the branch.
+    # No update-types here: without a composer.lock, Dependabot does not know the current version and ignores nothing.
     ignore:
       - dependency-name: "phpunit/phpunit"
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
