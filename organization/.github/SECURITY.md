@@ -6,7 +6,7 @@ This documentation provides guidelines and standard procedures regarding maintai
 
 ## Supported Versions
 
-By default, only the latest version built from branch `master` (or `main`) is supported with security updates.
+By default, only the latest version from the default branch of a module is supported with security updates.
 
 ## Reporting a Vulnerability
 
