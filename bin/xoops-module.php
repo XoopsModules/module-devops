@@ -143,7 +143,7 @@ function installTools(string $root): void
     touch($root . '/.build/tools-unfinished');
     $done = tryCommand('composer ' . $command . ' --no-interaction --no-progress --quiet', $root, true);
     if ($done === null) {
-        throw new RuntimeException('Composer could not get the tools, see above.');
+        throw new RuntimeException("Composer could not get the tools. To see why, run this in the folder of the module:\n  composer $command");
     }
     unlink($root . '/.build/tools-unfinished');
 }
@@ -176,7 +176,7 @@ function fixModule(string $root): int
     if (tryCommand('composer fix', $root, true) === null) {
         return 1;
     }
-    say("\nDone. Only spaces, line breaks and the like changed. Look at the result in Git before you commit it.");
+    say("\nDone. Only spaces, line breaks, unused imports and the like changed. Look at the result in Git before you commit it.");
 
     return 0;
 }
@@ -196,14 +196,17 @@ function setUpModule(string $root, bool $yes): int
     [$profile, $warnings, $conflicts, $changes] = plan($root, $branch, $repository, null);
     $matrix = readJson(BASE . '/profiles/' . $profile . '/profile.json')['matrix'];
     $floor = implode('.', array_slice(explode('.', $minimums['php']), 0, 2));
-    $versions = array_filter($matrix, static fn (string $version): bool => version_compare($version, $floor, '>='));
+    $versions = array_filter($matrix, static fn(string $version): bool => version_compare($version, $floor, '>='));
     say("\nModule:  $repository, branch $branch");
     say('Needs:   XOOPS ' . $minimums['xoops'] . ', PHP ' . $minimums['php']);
     say('Checked: PHP ' . implode(', ', $versions) . "\n");
     foreach ($warnings as $warning) {
-        say(str_starts_with($warning, 'Preserved composer.json ')
-            ? 'Kept your own setting in composer.json: ' . substr($warning, 24)
-            : 'Please check: ' . $warning);
+        say(match (true) {
+            str_starts_with($warning, 'Preserved composer.json ') => 'Kept your own setting in composer.json: ' . substr($warning, 24),
+            str_starts_with($warning, 'Removed ') => 'Goes away: ' . substr($warning, 8),
+            str_starts_with($warning, 'Added ') => 'New: ' . substr($warning, 6),
+            default => 'Please check: ' . $warning,
+        });
     }
     if ($conflicts !== []) {
         say("You have your own version of these files, so nothing was changed:\n  " . implode("\n  ", $conflicts));
@@ -214,8 +217,9 @@ function setUpModule(string $root, bool $yes): int
     if ($changes === []) {
         say('The files are up to date.');
     } else {
-        $new = array_filter(array_keys($changes), static fn (string $file): bool => ! is_file($root . '/' . $file));
-        say(count($new) . ' new files, ' . (count($changes) - count($new)) . ' changed: only settings for the checks. The code of your module stays as it is.');
+        $new = count(array_filter(array_keys($changes), static fn(string $file): bool => ! is_file($root . '/' . $file)));
+        $gone = count(array_filter($changes, is_null(...)));
+        say("$new new files, " . (count($changes) - $new - $gone) . ' changed' . ($gone > 0 ? ", $gone removed" : '') . ': only settings and standard files. The code of your module stays as it is.');
         if (tryCommand('git status --porcelain', $root) !== '') {
             say('You have changes that are not committed. Commit them first if you want to undo this step easily.');
         }

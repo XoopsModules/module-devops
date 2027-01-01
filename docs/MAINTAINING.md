@@ -100,7 +100,7 @@ composer audit
 
 ## Organization defaults
 
-The organization/ directory is a separate starter tree for XoopsModules/.github. Review and merge its contents there once. Repository-specific issue and security links should remain local. Existing repository community documents take precedence. The central tar workflow and its script are excluded from consumer installations.
+The organization/ directory is the source of [XoopsModules/.github](https://github.com/XoopsModules/.github). GitHub shows these pages for every module without pages of its own. Change them here first, then there. Repository-specific issue and security links should remain local. Existing repository community documents take precedence. The central tar workflow and its script are excluded from consumer installations.
 
 ## Maintaining this repository
 

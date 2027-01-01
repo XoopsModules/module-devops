@@ -43,7 +43,7 @@ final class StubBuilder
             return; // some very old files of a library
         }
         $tree = (new NodeTraverser(new NameResolver()))->traverse($tree);
-        foreach ((new NodeFinder())->find($tree, static fn (Node $node): bool => $node instanceof Stmt\ClassLike || $node instanceof Stmt\Function_ || $node instanceof Node\Expr\FuncCall) as $node) {
+        foreach ((new NodeFinder())->find($tree, static fn(Node $node): bool => $node instanceof Stmt\ClassLike || $node instanceof Stmt\Function_ || $node instanceof Node\Expr\FuncCall) as $node) {
             if ($node instanceof Node\Expr\FuncCall) {
                 if ($only === null) {
                     $this->addConstant($node);
@@ -166,7 +166,7 @@ final class StubBuilder
             }
             $tags[0] = array_values($tags[0]);
         }
-        $tags = array_map(static fn (string $tag): string => rtrim(rtrim($tag, '*/ '), " \t"), $tags[0]);
+        $tags = array_map(static fn(string $tag): string => rtrim(rtrim($tag, '*/ '), " \t"), $tags[0]);
         $node->setDocComment(new Doc(count($tags) === 1 ? '/** ' . $tags[0] . ' */' : "/**\n * " . implode("\n * ", $tags) . "\n */"));
     }
 }

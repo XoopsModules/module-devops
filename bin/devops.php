@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
 }
 const BASE = __DIR__ . '/..';
 require_once BASE . '/common/requirements.php';
-const RELEASE = '1.3.0';
+const RELEASE = '1.4.0';
 
 /**
  * @return array<mixed>
@@ -146,6 +146,10 @@ function composerDefaults(array $meta, array $profile): array
     if ($meta['profile'] === '25x') {
         unset($c['require-dev']['xoops/rector-xoops']);
     }
+    // PHPUnit 13 needs PHP 8.4. Modules for older versions stay on 11, which runs on 8.2, too.
+    if ($meta['phpVersion'] >= 80400) {
+        $c['require-dev']['phpunit/phpunit'] = '^13.5';
+    }
     $xmf = ['27x' => '^1.6', '28x' => '^1.8@beta', '40x' => '^2.0@alpha'][$meta['profile']] ?? null;
     if ($xmf !== null) {
         $c['require-dev']['xoops/xmf'] = $xmf;
@@ -161,6 +165,7 @@ function composerDefaults(array $meta, array $profile): array
     $s['cs:fix'] = 'php-cs-fixer fix --config=.php-cs-fixer.dist.php';
     $s['test'] = 'phpunit --configuration=phpunit.xml.dist';
     $s['test:unit'] = $s['test'] . ' --testsuite Unit';
+    $s['test:coverage'] = $s['test'] . ' --coverage-clover=.build/coverage/clover.xml';
     $s['analyse:tests'] = 'phpstan analyse --configuration=phpstan-tests.neon.dist --memory-limit=512M';
     $s['analyse:baseline'] = ['@php .xoops-ci/check.php baseline', $s['analyse:baseline'] . ' --allow-empty-baseline',
         'phpstan analyse --configuration=phpstan-tests.neon.dist --generate-baseline=phpstan-tests-baseline.neon --memory-limit=512M --allow-empty-baseline'];
@@ -226,21 +231,29 @@ function moduleLayout(string $root, array $mapping, string $name): array
     return [is_dir($root . '/class') ? 'class' : 'src', 'XoopsModules\\' . ucfirst($name)];
 }
 
+/** @return Generator<string> the PHP code of the module, file by file */
+function moduleCode(string $root): Generator
+{
+    $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+        static fn(SplFileInfo $file): bool => ! $file->isLink() && ! in_array($file->getFilename(), ['.git', '.build', 'vendor', 'node_modules', 'stubs'], true)
+    ));
+    foreach ($files as $file) {
+        if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
+            yield textFile($file->getPathname());
+        }
+    }
+}
+
 /**
+ * The libraries of the core that the module uses, with the version for Composer.
+ *
  * @return array<string,string>
  */
 function usedLibraries(string $root): array
 {
     $found = [];
-    $files = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
-        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
-        static fn (SplFileInfo $file): bool => ! $file->isLink() && ! in_array($file->getFilename(), ['.git', '.build', 'vendor', 'node_modules', 'stubs'], true)
-    ));
-    foreach ($files as $file) {
-        if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
-            continue;
-        }
-        $code = textFile($file->getPathname());
+    foreach (moduleCode($root) as $code) {
         foreach (['Xoops\\ModuleTools' => ['xoops/moduletools', '^1.14'], 'Xoops\\Helpers' => ['xoops/helpers', '^1.2']] as $namespace => [$library, $version]) {
             if (str_contains($code, $namespace)) {
                 $found[$library] = $version;
@@ -253,7 +266,7 @@ function usedLibraries(string $root): array
 }
 
 /**
- * @return array{string,list<string>,list<string>,array<string,string>}
+ * @return array{string,list<string>,list<string>,array<string,?string>} a file without a text goes away
  */
 function plan(string $root, string $branch, string $repo, ?string $profileId): array
 {
@@ -306,7 +319,7 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     }
     if (isset($minimums['php']) && version_compare($minimums['php'], $profile['php'], '>')) {
         $floor = implode('.', array_slice(explode('.', $minimums['php']), 0, 2));
-        $profile['matrix'] = array_values(array_filter($profile['matrix'], static fn (string $v): bool => version_compare($v, $floor, '>=')));
+        $profile['matrix'] = array_values(array_filter($profile['matrix'], static fn(string $v): bool => version_compare($v, $floor, '>=')));
         if ($profile['matrix'] === []) {
             throw new RuntimeException('No supported PHP runtime meets min_php');
         }
@@ -321,12 +334,21 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     // The pages in the main folder include header.php, too.
     $pages = glob($root . '/*.php');
     $pages = array_diff(array_map(basename(...), $pages === false ? [] : $pages), ['xoops_version.php', 'phpstan-bootstrap.php', 'rector.php']);
-    $files['phpstan.neon.dist'] = str_replace("              - include/*\n", "              - include/*\n" . implode('', array_map(static fn (string $page): string => "              - $page\n", $pages)), $files['phpstan.neon.dist']);
+    $files['phpstan.neon.dist'] = str_replace("              - include/*\n", "              - include/*\n" . implode('', array_map(static fn(string $page): string => "              - $page\n", $pages)), $files['phpstan.neon.dist']);
     $matches = glob($root . '/tests/*Test.php');
     foreach ($matches === false ? [] : $matches as $test) {
         if (1 === preg_match('/^[\w.-]+$/D', basename($test))) {
             $files['phpunit.xml.dist'] = str_replace('<directory>tests/Unit</directory>', '<directory>tests/Unit</directory>' . "\n            <file>tests/" . basename($test) . '</file>', $files['phpunit.xml.dist']);
         }
+    }
+    $scrutinizer = is_file($root . '/.scrutinizer.yml') ? textFile($root . '/.scrutinizer.yml') : '';
+    $ours = isset($prior['files']['.scrutinizer.yml']);
+    $replace = ! $ours && $scrutinizer !== '' && isOldScrutinizer($scrutinizer);
+    if ($ours || $replace || $scrutinizer === '') {
+        $files['.scrutinizer.yml'] = scrutinizerFile($root, $id, $major . '.' . $minor, $scrutinizer, $name);
+    }
+    if ($replace) {
+        $warnings[] = "Removed the old settings in .scrutinizer.yml, the new ones fit the branch $id";
     }
     $conflicts = $changes = [];
     $meta['files'] = [];
@@ -336,7 +358,8 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     if (($composer['require']['php'] ?? '') === '^' . $profile['php']) {
         $defaults['require']['php'] = $composer['require']['php'];
     }
-    if ($meta['phpVersion'] >= 80300 && ($composer['require-dev']['phpunit/phpunit'] ?? '') === '^12.0') {
+    // From PHP 8.4 on the set-up tells when a module keeps an older PHPUnit than ours.
+    if ($meta['phpVersion'] >= 80300 && $meta['phpVersion'] < 80400 && ($composer['require-dev']['phpunit/phpunit'] ?? '') === '^12.0') {
         $defaults['require-dev']['phpunit/phpunit'] = '^12.0';
     }
     mergeComposer($composer, $defaults, $prior['composer'] ?? [], $meta['composer'], $warnings);
@@ -371,7 +394,13 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
         }
         $block = $begin . rtrim(textFile(BASE . ($file === '.gitattributes' ? '/common/module.gitattributes' : '/.gitignore'))) . "\n" . $end;
         $meta['files'][$file] = hash('sha256', $block);
-        $new = substr_replace($old, ($first > 0 && $old[$first - 1] !== "\n" ? "\n" : '') . $block, $first, $length);
+        $around = substr($old, 0, $first) . substr($old, $first + $length);
+        if (trim($around) !== '' && hasOnlyOldLines($around, $file, $block)) {
+            $new = $block;
+            $warnings[] = "Removed old standard lines from $file, the common ones take their place";
+        } else {
+            $new = substr_replace($old, ($first > 0 && $old[$first - 1] !== "\n" ? "\n" : '') . $block, $first, $length);
+        }
         if ($old !== $new) {
             $changes[$file] = $new;
         }
@@ -379,12 +408,20 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     foreach ($files as $path => $body) {
         $old = is_file($root . '/' . $path) ? textFile($root . '/' . $path) : null;
         if ($old !== $body) {
-            if ($old !== null && hash('sha256', $old) !== ($prior['files'][$path] ?? null)) {
+            if ($old !== null && hash('sha256', $old) !== ($prior['files'][$path] ?? null) && (! $replace || $path !== '.scrutinizer.yml')) {
                 $conflicts[] = $path;
             }
             $changes[$path] = $body;
         }
         $meta['files'][$path] = hash('sha256', $body);
+    }
+    foreach (cleanUp($root, $version) as $path => [$body, $reason]) {
+        $changes[$path] = $body;
+        $warnings[] = $reason;
+    }
+    $private = privateFiles($root);
+    if ($private !== []) {
+        $warnings[] = 'Git contains files of private folders (00, 01 or 02), for example ' . $private[0] . '. To take them out and keep them on your disk: git rm -r --cached and the name of the folder';
     }
     $json = encodeJson($meta);
     if (! is_file($manifest) || textFile($manifest) !== $json) {
@@ -401,8 +438,118 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     return [$id, $warnings, $conflicts, $changes];
 }
 
+/** A file for the first engine of Scrutinizer, or one that reads a XOOPS from a repository that has moved. */
+function isOldScrutinizer(string $text): bool
+{
+    return preg_match('~github\.com/(?:XOOPS/XoopsCore|XoopsX/legacy)~i', $text) === 1 || preg_match('/^build:/m', $text) !== 1;
+}
+
 /**
- * @param array<string,string> $changes
+ * The settings for Scrutinizer: it reads the XOOPS of this branch, but checks only the module.
+ *
+ * @param string $old the file that the module has now: other modules that it reads stay
+ */
+function scrutinizerFile(string $root, string $id, string $php, string $old, string $module): string
+{
+    $modules = [];
+    preg_match_all('~git clone\b([^\n]*?)https://github\.com/([\w.-]+/([\w.-]+?))(?:\.git)?(?:\s|$)~', $old, $found, PREG_SET_ORDER);
+    foreach ($found as [, $options, $repository, $name]) {
+        // Nearly every old file reads the module Tag, only few modules use it.
+        if (preg_match('~^(?:xoops|XoopsCore\w*|legacy|tag)$~i', $name) !== 1) {
+            $modules[$name] = (preg_match('~(?:-b|--branch)[ =]([\w./-]+)~', $options, $branch) === 1 ? '--branch ' . $branch[1] . ' ' : '') . 'https://github.com/' . $repository;
+        }
+    }
+    foreach (moduleCode($root) as $code) {
+        if (preg_match('~XoopsModules\\\\+Tag\b|modules/tag/~', $code) === 1) {
+            $modules['tag'] = 'https://github.com/XoopsModules/tag';
+
+            break;
+        }
+    }
+    // A module does not have to read itself.
+    unset($modules[$module]);
+    ksort($modules);
+    $steps = $id === '40x'
+        ? ['mkdir xoops-core', 'cp stubs/xoops.stub xoops-core/xoops.php']
+        : ['git clone --depth=1 --branch ' . $id[0] . '.' . $id[1] . '.x https://github.com/XOOPS/xoops xoops-core'];
+    $paths = ['xoops-core/*'];
+    foreach ($modules as $name => $repository) {
+        $steps[] = 'git clone --depth=1 ' . $repository . ' ' . $name;
+        $paths[] = $name . '/*';
+    }
+    if (in_array($id, ['28x', '40x'], true)) {
+        // These branches get XMF from Composer, in 2.5 and 2.7 it is part of the repository.
+        $steps[] = 'composer update --no-interaction --no-progress --no-scripts --no-plugins';
+        $paths[] = 'vendor/*';
+    }
+
+    return str_replace(
+        ['PROFILE', 'IMAGE', 'PHP_VERSION', "          - STEPS\n", "    - PATHS\n"],
+        // PHP 7.4 and 8.0 do not go with the OpenSSL 3 of the newer image.
+        [$id, version_compare($php, '8.1', '<') ? 'default-bionic' : 'default-jammy', $php, '          - ' . implode("\n          - ", $steps) . "\n", '    - ' . implode("\n    - ", $paths) . "\n"],
+        textFile(BASE . '/common/scrutinizer.yml')
+    );
+}
+
+/** Rules that came with old templates and that nobody wrote for this module. */
+function hasOnlyOldLines(string $text, string $file, string $block): bool
+{
+    $lines = static fn(string $text): array => array_filter(array_map(
+        static fn(string $line): string => (string) preg_replace('/\s+/', ' ', trim($line)),
+        explode("\n", $text)
+    ), static fn(string $line): bool => $line !== '');
+
+    return array_diff($lines($text), $lines(textFile(BASE . '/config/old-lines' . $file . '.txt')), $lines($block)) === [];
+}
+
+/**
+ * Files that every module has, and files that none needs any more.
+ *
+ * @return array<string,array{?string,string}> path, new text (null: remove the file) and what to tell
+ */
+function cleanUp(string $root, string $version): array
+{
+    $files = [];
+    if (is_file($root . '/.codeclimate.yml')) {
+        $files['.codeclimate.yml'] = [null, 'Removed .codeclimate.yml, XOOPS does not use Code Climate any more'];
+    }
+    // Only when it does nothing but read a file that is not there on GitHub
+    $own = is_file($root . '/phpstan.neon') ? trim((string) preg_replace('/^\s*#.*$/m', '', textFile($root . '/phpstan.neon'))) : '';
+    if (preg_match('~^includes:\s+-\s*[\'"]?(?:\.\./)+phpstan\.neon(?:\.dist)?[\'"]?$~D', $own) === 1) {
+        $files['phpstan.neon'] = [null, 'Removed phpstan.neon, it only pointed to a file outside of the module'];
+    }
+    $readme = is_file($root . '/README.md') ? textFile($root . '/README.md') : '';
+    // The picture often comes from shields.io, then only the link leads to Code Climate.
+    $new = preg_replace('~\[!\[[^\]]*\]\((?:[^)]*codeclimate[^)]*\)\]\([^)]*|[^)]*\)\]\([^)]*codeclimate\.com[^)]*)\)[ \t]*\n?~i', '', $readme) ?? $readme;
+    if ($new !== $readme) {
+        $files['README.md'] = [$new, 'Removed the badge of Code Climate from README.md'];
+    }
+    $names = scandir($root);
+    if (preg_grep('/^(?:licen[sc]e|copying)(?:\.|$)/i', $names === false ? [] : $names) === []
+        && preg_match('~[\'"]license[\'"]\s*(?:\]\s*=|=>)\s*[\'"]([^\'"]*)~i', $version, $license) === 1
+        && preg_match('~(?<![al])GPL|GNU General Public~i', $license[1]) === 1 && ! str_contains($license[1], '3')) {
+        $files['LICENSE'] = [textFile(BASE . '/LICENSE'), 'Added LICENSE, the text of the GPL 2 that xoops_version.php names'];
+    }
+
+    return $files;
+}
+
+/** @return list<string> files that Git tracks although they are in a private folder. Deeper down, 01 and 02 can be folders of the module. */
+function privateFiles(string $root): array
+{
+    // The module can also be a folder inside of a larger checkout.
+    for ($top = $root; ! file_exists($top . '/.git'); $top = dirname($top)) {
+        if (dirname($top) === $top) {
+            return [];
+        }
+    }
+    $found = preg_grep('~(?:^|/)00/|^0[12]/~', explode("\0", runCommand(['git', 'ls-files', '-z'], $root)));
+
+    return $found === false ? [] : array_values($found);
+}
+
+/**
+ * @param array<string,?string> $changes
  */
 function applyPlan(string $root, array $changes): void
 {
@@ -428,10 +575,17 @@ function applyPlan(string $root, array $changes): void
     try {
         foreach ($changes as $path => $body) {
             $file = $root . '/' . $path;
+            $written[] = $path;
+            if ($body === null) {
+                if (! unlink($file)) {
+                    throw new RuntimeException("Cannot remove $path");
+                }
+
+                continue;
+            }
             if (! is_dir(dirname($file))) {
                 mkdir(dirname($file), 0755, true);
             }
-            $written[] = $path;
             if (file_put_contents($file, $body, LOCK_EX) !== strlen($body)) {
                 throw new RuntimeException("Write failed: $path");
             }

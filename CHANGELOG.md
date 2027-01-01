@@ -5,7 +5,21 @@ All notable changes to this module are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-31
+
+- Modules for PHP 8.4 and newer (`28x`, `40x`, and others that need it) use PHPUnit 13. The others stay on PHPUnit 11,
+  which runs on PHP 8.2, too.
+- Dependabot no longer proposes a new major version of PHPUnit in the modules. It comes from here.
+- The same standard files in every module: `.gitignore` always contains the private folders `00/`, `01/` and `02/`, and a
+  missing `LICENSE` is added. Old standard lines from other templates go away when nothing else is around our block. With
+  rules of your own in the file, it stays as it is.
+- `.scrutinizer.yml` fits the branch: it reads XOOPS 2.5, 2.7 or 2.8 from `XOOPS/xoops`, or our stubs for 4.0, with the PHP
+  version of the module. It replaces files that read `XoopsCore25` or were made for the first engine of Scrutinizer.
+- The set-up removes `.codeclimate.yml`, its badge in the README and a `phpstan.neon` that only points out of the module.
+  It names everything that goes before it asks, and it warns when Git contains files of a private folder.
+- `composer test:coverage` always uses our settings, too, and PHPStan reports a missing file in folders such as `classes`.
+- When Composer cannot get the tools, the set-up names the command that shows the reason.
+- Formatting: aligned `=` and `=>` stay as they are, and so do `!$x` and `! $x`. The short `fn()` has no space, as in PER.
 
 ## [1.3.0] - 2026-12-31
 
