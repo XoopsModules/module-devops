@@ -358,7 +358,8 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     if (($composer['require']['php'] ?? '') === '^' . $profile['php']) {
         $defaults['require']['php'] = $composer['require']['php'];
     }
-    if ($meta['phpVersion'] >= 80300 && ($composer['require-dev']['phpunit/phpunit'] ?? '') === '^12.0') {
+    // From PHP 8.4 on the set-up tells when a module keeps an older PHPUnit than ours.
+    if ($meta['phpVersion'] >= 80300 && $meta['phpVersion'] < 80400 && ($composer['require-dev']['phpunit/phpunit'] ?? '') === '^12.0') {
         $defaults['require-dev']['phpunit/phpunit'] = '^12.0';
     }
     mergeComposer($composer, $defaults, $prior['composer'] ?? [], $meta['composer'], $warnings);
@@ -451,16 +452,16 @@ function isOldScrutinizer(string $text): bool
 function scrutinizerFile(string $root, string $id, string $php, string $old, string $module): string
 {
     $modules = [];
-    preg_match_all('~git clone\b[^\n]*https://github\.com/([\w.-]+/([\w.-]+?))(?:\.git)?(?:\s|$)~', $old, $found, PREG_SET_ORDER);
-    foreach ($found as [, $repository, $name]) {
+    preg_match_all('~git clone\b([^\n]*?)https://github\.com/([\w.-]+/([\w.-]+?))(?:\.git)?(?:\s|$)~', $old, $found, PREG_SET_ORDER);
+    foreach ($found as [, $options, $repository, $name]) {
         // Nearly every old file reads the module Tag, only few modules use it.
         if (preg_match('~^(?:xoops|XoopsCore\w*|legacy|tag)$~i', $name) !== 1) {
-            $modules[$name] = $repository;
+            $modules[$name] = (preg_match('~(?:-b|--branch)[ =]([\w./-]+)~', $options, $branch) === 1 ? '--branch ' . $branch[1] . ' ' : '') . 'https://github.com/' . $repository;
         }
     }
     foreach (moduleCode($root) as $code) {
         if (preg_match('~XoopsModules\\\\+Tag\b|modules/tag/~', $code) === 1) {
-            $modules['tag'] = 'XoopsModules/tag';
+            $modules['tag'] = 'https://github.com/XoopsModules/tag';
 
             break;
         }
@@ -473,7 +474,7 @@ function scrutinizerFile(string $root, string $id, string $php, string $old, str
         : ['git clone --depth=1 --branch ' . $id[0] . '.' . $id[1] . '.x https://github.com/XOOPS/xoops xoops-core'];
     $paths = ['xoops-core/*'];
     foreach ($modules as $name => $repository) {
-        $steps[] = 'git clone --depth=1 https://github.com/' . $repository . ' ' . $name;
+        $steps[] = 'git clone --depth=1 ' . $repository . ' ' . $name;
         $paths[] = $name . '/*';
     }
     if (in_array($id, ['28x', '40x'], true)) {
@@ -519,8 +520,8 @@ function cleanUp(string $root, string $version): array
     }
     $readme = is_file($root . '/README.md') ? textFile($root . '/README.md') : '';
     // The picture often comes from shields.io, then only the link leads to Code Climate.
-    $new = (string) preg_replace('~\[!\[[^\]]*\]\((?:[^)]*codeclimate[^)]*\)\]\([^)]*|[^)]*\)\]\([^)]*codeclimate\.com[^)]*)\)[ \t]*\n?~i', '', $readme);
-    if ($new !== '' && $new !== $readme) {
+    $new = preg_replace('~\[!\[[^\]]*\]\((?:[^)]*codeclimate[^)]*\)\]\([^)]*|[^)]*\)\]\([^)]*codeclimate\.com[^)]*)\)[ \t]*\n?~i', '', $readme) ?? $readme;
+    if ($new !== $readme) {
         $files['README.md'] = [$new, 'Removed the badge of Code Climate from README.md'];
     }
     $names = scandir($root);
@@ -536,10 +537,13 @@ function cleanUp(string $root, string $version): array
 /** @return list<string> files that Git tracks although they are in a private folder. Deeper down, 01 and 02 can be folders of the module. */
 function privateFiles(string $root): array
 {
-    if (! file_exists($root . '/.git')) {
-        return [];
+    // The module can also be a folder inside of a larger checkout.
+    for ($top = $root; ! file_exists($top . '/.git'); $top = dirname($top)) {
+        if (dirname($top) === $top) {
+            return [];
+        }
     }
-    $found = preg_grep('~(?:^|/)00/|^0[12]/~', explode("\n", str_replace("\r", '', runCommand(['git', 'ls-files'], $root))));
+    $found = preg_grep('~(?:^|/)00/|^0[12]/~', explode("\0", runCommand(['git', 'ls-files', '-z'], $root)));
 
     return $found === false ? [] : array_values($found);
 }

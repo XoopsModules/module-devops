@@ -106,7 +106,7 @@ Exit code `0` means the command succeeded. A preview can succeed with pending ch
 | `.github/workflows/` | Confirm the target branch, PHP matrix and shared workflow reference. |
 | `.xoops-ci/`, `stubs/`, `*.dist`, `rector.php` | Review generated checks and configuration. Prefer supported local overrides for personal settings. |
 | `tests/` | Keep existing tests and add tests for module behavior. The generated metadata test checks layout and minimum PHP only. |
-| `.scrutinizer.yml` | For Scrutinizer, if you use it: the XOOPS and PHP of the branch. Other modules that your old file reads stay. A file of your own that does not read an old XOOPS is left alone. |
+| `.scrutinizer.yml` | For Scrutinizer, if you use it: the XOOPS and PHP of the branch. Other modules that your old file reads stay. The set-up replaces a file that reads an old XOOPS, or that has no `build:` and so was made for the first engine of Scrutinizer. It says so before it asks. Any other file of your own is left alone. |
 | `.gitignore`, `.gitattributes` | Keep your own rules outside the marked blocks. When there are only old standard lines around a block, the set-up takes them out. The attributes control what ships in release archives. |
 
 The installer backs up changed existing files under a temporary directory and prints its path. Keep that path until you have reviewed the result. To undo an installation, restore only the affected tracked files from your clean starting point or backup and remove only the newly created files you reviewed.

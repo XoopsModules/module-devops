@@ -20,6 +20,9 @@ function proposeChanges(string $root, string $branch, string $repo, array $paths
     }
     // Never execute scripts from a checkout with the fleet write token.
     runCommand(['git', 'switch', '-c', $head], $root);
+    // Git refuses a removed file that it did not know.
+    $tracked = explode("\0", runCommand(['git', 'ls-files', '-z', '--', ...$paths], $root));
+    $paths = array_values(array_filter($paths, static fn(string $path): bool => is_file($root . '/' . $path) || in_array($path, $tracked, true)));
     runCommand(['git', 'add', '-f', '--', ...$paths], $root);
     $title = 'Refresh XOOPS DevOps ' . RELEASE . " for $branch";
     runCommand(['git', '-c', 'user.name=XOOPS DevOps', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-m', $title], $root);
