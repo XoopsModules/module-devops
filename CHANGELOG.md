@@ -5,6 +5,10 @@ All notable changes to this module are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this module adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2027-01-01
+
+- Dependabot really leaves PHPUnit alone now. The rule of 1.4.0 had no effect in modules without a `composer.lock`.
+
 ## [1.4.0] - 2026-12-31
 
 - Modules for PHP 8.4 and newer (`28x`, `40x`, and others that need it) use PHPUnit 13. The others stay on PHPUnit 11,
