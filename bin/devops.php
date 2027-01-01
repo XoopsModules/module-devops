@@ -276,7 +276,7 @@ function usedLibraries(string $root): array
 /**
  * @return array{string,list<string>,list<string>,array<string,?string>} a file without a text goes away
  */
-function plan(string $root, string $branch, string $repo, ?string $profileId): array
+function plan(string $root, string $branch, string $repo, ?string $profileId, ?bool $allTypes = null): array
 {
     $moduleFile = $root . '/xoops_version.php';
     if (! is_file($moduleFile) || is_link($moduleFile)) {
@@ -320,6 +320,9 @@ function plan(string $root, string $branch, string $repo, ?string $profileId): a
     }
     [$source, $namespace] = moduleLayout($root, $composer['autoload']['psr-4'] ?? [], $name);
     $meta = $prior + ['module' => $name, 'workflowRef' => 'v1', 'sonar' => false, 'allTypes' => false];
+    if ($allTypes !== null) {
+        $meta['allTypes'] = $allTypes;
+    }
     $meta['namespace'] = $namespace;
     if (1 !== preg_match('/^[a-zA-Z0-9_-]+$/D', (string) $name) || 1 !== preg_match('/^[a-zA-Z0-9_.-]+$/D', $repo)
         || 1 !== preg_match('~^[a-zA-Z_]\w*(?:\\\\[a-zA-Z_]\w*)*$~D', $meta['namespace']) || 1 !== preg_match('/^(?:v\d+|[a-f0-9]{40})$/D', (string) $meta['workflowRef'])) {

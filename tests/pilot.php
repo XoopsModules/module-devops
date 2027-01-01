@@ -48,6 +48,8 @@ foreach (['master' => '40x', 'main' => '27x', '25x' => '25x', '27x' => '27x', '2
     /** @var array{php:string,xoops:string,matrix:list<string>} $all */
     $typed = generatedFiles($meta, $all);
     checkPilot(str_contains($typed['phpstan.neon.dist'], 'return: 100') === $strict && ! str_contains($typed['phpstan-tests.neon.dist'], 'return: 100'), 'Rule for types');
+    $typed = plan($root, $branch, 'demo', null, true)[3];
+    checkPilot(str_contains((string) $typed['.xoops-devops.json'], '"allTypes": true') && str_contains((string) $typed['phpstan.neon.dist'], 'return: 100') === $strict, 'Rule for types in the plan');
     checkPilot(! isset($files['.github/workflows/release-tar-gz.yml']), 'Distributed central workflow');
     applyPlan($root, $files);
     $composer = readJson($root . '/composer.json');

@@ -109,13 +109,14 @@ function knownFindings(string $root): int
     return $sum;
 }
 
-function needsComposer(string $root, int $phpVersion): void
+/** @param ?string $composer the text that composer.json will have */
+function needsComposer(string $root, int $phpVersion, ?string $composer = null): void
 {
     if (tryCommand('composer --version', $root) === null) {
         throw new RuntimeException('Composer is missing. Get it from https://getcomposer.org/download/ and start again.');
     }
     // PHPUnit 13 does not accept the very first PHP 8.4.
-    if (PHP_VERSION_ID < max(80200, $phpVersion) || ($phpVersion >= 80400 && PHP_VERSION_ID < 80401)) {
+    if (PHP_VERSION_ID < max(80200, $phpVersion) || (PHP_VERSION_ID < 80401 && str_contains($composer ?? textFile($root . '/composer.json'), '"phpunit/phpunit": "^13'))) {
         throw new RuntimeException('This module needs a newer PHP than ' . PHP_VERSION . ' for its checks.');
     }
 }
@@ -215,6 +216,9 @@ function setUpModule(string $root, bool $yes): int
 
         return 2;
     }
+    /** @var array{phpVersion:int} $planned */
+    $planned = json_decode($changes['.xoops-devops.json'] ?? textFile($root . '/.xoops-devops.json'), true, 512, JSON_THROW_ON_ERROR);
+    needsComposer($root, $planned['phpVersion'], $changes['composer.json'] ?? null);
     if ($changes === []) {
         say('The files are up to date.');
     } else {
@@ -239,13 +243,17 @@ function setUpModule(string $root, bool $yes): int
         applyPlan($root, $changes);
     }
     $manifest = readJson($root . '/.xoops-devops.json');
-    needsComposer($root, (int) $manifest['phpVersion']);
     if ($changes !== [] || needsTools($root, 'phpstan')) {
         installTools($root);
     }
     if (in_array($profile, ['28x', '40x'], true) && $manifest['allTypes'] !== true && hasAllTypes($root)) {
-        file_put_contents($root . '/.xoops-devops.json', encodeJson(array_merge($manifest, ['allTypes' => true])));
-        applyPlan($root, plan($root, $branch, $repository, null)[3]);
+        [, , $conflicts, $changes] = plan($root, $branch, $repository, null, true);
+        if ($conflicts !== []) {
+            say('You changed a file in the meantime, so the rule for types stays off. Please start again: ' . implode(', ', $conflicts));
+
+            return 2;
+        }
+        applyPlan($root, $changes);
     }
     rememberOldFindings($root);
     $result = checkModule($root);
@@ -263,13 +271,21 @@ function setUpModule(string $root, bool $yes): int
 function hasAllTypes(string $root): bool
 {
     say('Looking if the code has types everywhere ...');
+    if (is_link($root . '/.build') || (! is_dir($root . '/.build') && ! mkdir($root . '/.build'))) {
+        throw new RuntimeException('Cannot use the folder .build');
+    }
+    foreach (['types.neon', 'types-baseline.neon'] as $file) {
+        if (is_file($root . '/.build/' . $file) || is_link($root . '/.build/' . $file)) {
+            unlink($root . '/.build/' . $file);
+        }
+    }
     $list = $root . '/.build/types-baseline.neon';
     file_put_contents($root . '/.build/types.neon', "includes:\n    - ../phpstan.neon.dist\nparameters:\n    type_coverage:\n"
         . "        return: 100\n        param: 100\n        property: 100\n        constant: 100\n");
-    file_put_contents($list, '');
     $done = tryCommand(escapeshellarg(PHP_BINARY) . ' vendor/bin/phpstan analyse --configuration=.build/types.neon --generate-baseline=.build/types-baseline.neon --allow-empty-baseline --memory-limit=512M --no-progress', $root);
-    if ($done === null || textFile($list) === '') {
-        // The check that follows shows the problem.
+    if ($done === null || ! is_file($list)) {
+        say('That did not work, so the rule for types stays off. The check below shows if there is a problem.');
+
         return false;
     }
     preg_match_all('~possible (\w+) types, only \d+ ~', textFile($list), $found);
